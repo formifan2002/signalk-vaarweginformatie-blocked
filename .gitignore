@@ -19,6 +19,7 @@ public/*
 !public/ais-decoder.mjs
 !public/formatting-utils.mjs
 !public/translation-service.mjs
+!public/remoteEntry.js
 
 #Translation cache
 translation-cache.json

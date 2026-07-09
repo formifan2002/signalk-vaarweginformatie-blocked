@@ -223,3 +223,6 @@ formifan2002
   - Added authorization process (in case user is not logged in to SignalK)
   ### Version 1.0.10-1.0.12
   - Adjustments for latest versions of SignalK
+  ### Version 1.0.13
+  - remoteEntry.js included
+  - Authorization requests optimized

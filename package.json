@@ -1,6 +1,6 @@
 {
   "name": "signalk-vaarweginformatie-blocked",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "SignalK plugin for retrieving information about blocked waterways, locks and bridges in the Netherlands from vaarweginformatie.nl and making it available for e.g. freeboard-sk and OpenCPN.",
   "main": "index.js",
   "keywords": [
@@ -38,7 +38,8 @@
     "@signalk/server-admin-ui-dependencies": "^2.23.0"
   },
   "scripts": {
-    "build": "webpack --mode development"
+    "build": "webpack --mode production",
+    "prepublishOnly": "npm run build"
   },
   "signalk-plugin-enabled-by-default": false,
   "signalk": {

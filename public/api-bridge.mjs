@@ -30,12 +30,13 @@ class VaarweginformatieApiBridge {
 			let clientId = localStorage.getItem(AUTH_CLIENT_ID_KEY);
 			if (!clientId) {
 				// crypto.randomUUID() ist nur in HTTPS-Kontexten verfügbar
-			const uuid = crypto.randomUUID?.() ??
-				"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-					const r = (Math.random() * 16) | 0;
-					return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
-				});
-			clientId = "vaarweg-" + uuid;
+				const uuid =
+					crypto.randomUUID?.() ??
+					"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+						const r = (Math.random() * 16) | 0;
+						return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+					});
+				clientId = "vaarweg-" + uuid;
 				localStorage.setItem(AUTH_CLIENT_ID_KEY, clientId);
 			}
 			this._clientId = clientId;
@@ -46,19 +47,27 @@ class VaarweginformatieApiBridge {
 		this._authPollTimer = null;
 
 		// Callbacks für Auth-Zustandsänderungen
-		this._onAuthRequired = null;   // () => void  – zeige Login-UI
-		this._onAuthPending = null;    // () => void  – zeige "Warte auf Genehmigung"
-		this._onAuthApproved = null;   // () => void  – Auth erfolgreich
-		this._onAuthDenied = null;     // () => void  – Auth abgelehnt
+		this._onAuthRequired = null; // () => void  – zeige Login-UI
+		this._onAuthPending = null; // () => void  – zeige "Warte auf Genehmigung"
+		this._onAuthApproved = null; // () => void  – Auth erfolgreich
+		this._onAuthDenied = null; // () => void  – Auth abgelehnt
 	}
 
 	// --------------------------------------------------------
 	// Callbacks registrieren
 	// --------------------------------------------------------
-	onAuthRequired(cb)  { this._onAuthRequired = cb; }
-	onAuthPending(cb)   { this._onAuthPending = cb; }
-	onAuthApproved(cb)  { this._onAuthApproved = cb; }
-	onAuthDenied(cb)    { this._onAuthDenied = cb; }
+	onAuthRequired(cb) {
+		this._onAuthRequired = cb;
+	}
+	onAuthPending(cb) {
+		this._onAuthPending = cb;
+	}
+	onAuthApproved(cb) {
+		this._onAuthApproved = cb;
+	}
+	onAuthDenied(cb) {
+		this._onAuthDenied = cb;
+	}
 
 	// --------------------------------------------------------
 	// Interner fetch-Wrapper mit Token und Timeout
@@ -89,13 +98,19 @@ class VaarweginformatieApiBridge {
 	// --------------------------------------------------------
 	// Prüft ob eine Response ein Auth-Fehler ist (HTML statt JSON)
 	// --------------------------------------------------------
-	async _isAuthError(response) {
+	/*async _isAuthError(response) {
 		if (!this.authRequired) return false;
 		if (response.status === 401 || response.status === 403) return true;
 		// SignalK gibt bei fehlender Auth manchmal 200 mit HTML zurück
 		const contentType = response.headers.get("content-type") || "";
 		if (!contentType.includes("application/json")) return true;
 		return false;
+	}
+	*/
+
+	_isAuthError(response) {
+		if (!this.authRequired) return false;
+		return response.status === 401 || response.status === 403;
 	}
 
 	// --------------------------------------------------------
@@ -133,11 +148,17 @@ class VaarweginformatieApiBridge {
 		try {
 			const platform =
 				navigator.userAgentData?.platform ||
-				(/android/i.test(navigator.userAgent) ? "Android" :
-				/iphone|ipad/i.test(navigator.userAgent) ? "iOS" :
-				/mac/i.test(navigator.userAgent) ? "macOS" :
-				/win/i.test(navigator.userAgent) ? "Windows" :
-				/linux/i.test(navigator.userAgent) ? "Linux" : "Unknown");
+				(/android/i.test(navigator.userAgent)
+					? "Android"
+					: /iphone|ipad/i.test(navigator.userAgent)
+						? "iOS"
+						: /mac/i.test(navigator.userAgent)
+							? "macOS"
+							: /win/i.test(navigator.userAgent)
+								? "Windows"
+								: /linux/i.test(navigator.userAgent)
+									? "Linux"
+									: "Unknown");
 
 			const body = JSON.stringify({
 				clientId: this._clientId,
@@ -152,7 +173,7 @@ class VaarweginformatieApiBridge {
 					headers: { "Content-Type": "application/json" },
 					body,
 					signal: controller.signal,
-				}
+				},
 			);
 			clearTimeout(timeoutId);
 
@@ -192,10 +213,9 @@ class VaarweginformatieApiBridge {
 		try {
 			const controller = new AbortController();
 			const timeoutId = setTimeout(() => controller.abort(), 5000);
-			const response = await fetch(
-				`${this.baseUrl}${this._authRequestHref}`,
-				{ signal: controller.signal }
-			);
+			const response = await fetch(`${this.baseUrl}${this._authRequestHref}`, {
+				signal: controller.signal,
+			});
 			clearTimeout(timeoutId);
 			if (!response.ok) return;
 

@@ -1,16 +1,18 @@
 name: Publish to npm (Trusted Publisher)
 
 on:
-  workflow_dispatch:   # manuell auslösbar
+  workflow_dispatch:
   push:
     tags:
-      - 'v*'           # optional: automatisch bei neuen Versionstags
+      - 'v*'
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      id-token: write   # wichtig: erlaubt GitHub, ein OIDC-Token für npm zu erzeugen
+      id-token: write
+      contents: read
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,7 +21,7 @@ jobs:
           node-version: 24
           registry-url: 'https://registry.npmjs.org'
 
-      - run: npm install -g npm@latest   # sicherstellen, dass npm >= 11.5.1
+      - run: npm install -g npm@latest
       - run: npm ci
       - run: npm run build --if-present
 

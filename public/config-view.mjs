@@ -30,6 +30,8 @@ const daysLabel = document.getElementById("daysLabel");
 const daysHelp = document.getElementById("daysHelp");
 const deeplApiKeyLabel = document.getElementById("deeplApiKeyLabel");
 const deeplApiKeyHelp = document.getElementById("deeplApiKeyHelp");
+const cartoApiKeyLabel = document.getElementById("cartoApiKeyLabel");
+const cartoApiKeyHelp = document.getElementById("cartoApiKeyHelp");
 const routesLabel = document.getElementById("routesLabel");
 const routesHelp = document.getElementById("routesHelp");
 const waypointsLabel = document.getElementById("waypointsLabel");
@@ -84,6 +86,8 @@ function updateUI(lang) {
 	daysHelp.textContent = t.daysHelp;
 	deeplApiKeyLabel.textContent = t.deeplApiKeyLabel;
 	deeplApiKeyHelp.textContent = t.deeplApiKeyHelp;
+	cartoApiKeyLabel.textContent = t.cartoApiKeyLabel;
+	cartoApiKeyHelp.textContent = t.cartoApiKeyHelp;
 	routesLabel.textContent = t.routesPath;
 	routesHelp.textContent = t.routesHelp;
 	waypointsLabel.textContent = t.waypointsPath;
@@ -296,6 +300,12 @@ function collectConfig() {
 		Number(document.querySelector('[name="pollIntervalHours"]').value) || 0;
 	configuration.daysSpan =
 		Number(document.querySelector('[name="daysSpan"]').value) || 0;
+	configuration.deeplApiKey = (
+		document.querySelector('[name="deeplApiKey"]')?.value || ""
+	).trim();
+	configuration.cartoApiKey = (
+		document.querySelector('[name="cartoApiKey"]')?.value || ""
+	).trim();
 	configuration.openCpnGeoJsonPathRoutes = document.querySelector(
 		'[name="openCpnGeoJsonPathRoutes"]'
 	).value;
@@ -670,6 +680,8 @@ async function loadConfig() {
 		[
 			"pollIntervalHours",
 			"daysSpan",
+			"deeplApiKey",
+			"cartoApiKey",
 			"openCpnGeoJsonPathRoutes",
 			"openCpnGeoJsonPathWaypoints",
 			"movePointMeters",

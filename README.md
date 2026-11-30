@@ -9,7 +9,7 @@ Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, e
 
 ### 🗺️ Interaktive Kartenansicht
 - Visualisierung gesperrter Wasserwege und Objekte auf einer interaktiven Karte
-- OpenStreetMap und OpenSeaMap Integration
+- Hintergrundkarte von CARTO (Voyager, basiert auf OpenStreetMap) mit OpenSeaMap-Seezeichen (Voraussetzung für die Karte ohne Wasserzeichen: kostenloser API key von CARTO, siehe [CARTO API Schlüssel](#carto-api-schlüssel))
 - Detaillierte Popup-Informationen mit verlinkten Berichten
 - Filterung nach Datum/Zeitraum
 - Suchfunktion für Sperrungen
@@ -98,9 +98,19 @@ Wähle die zu überwachenden Gebiete:
 - **Abfrageintervall** (Stunden): Wie oft neue Daten abgerufen werden (Standard: 24)
 - **Zeitspanne** (Tage): Wie viele Tage in die Zukunft soll geprüft / die Daten von [vaarweginformatie.nl](https://vaarweginformatie.nl) abgerufen werden (Standard: 120)
 - **Deepl API Schlüssel**  API Schlüssel von deepl.com für die Übersetzung von erweiternden Texten zu Sperrungen (leer=keine Übersetzung)
+- **CARTO API Schlüssel**: API Schlüssel von CARTO für die Hintergrundkarte in der Kartenansicht (leer = Karte mit Wasserzeichen "API key required"), siehe [CARTO API Schlüssel](#carto-api-schlüssel)
 - **Punktverschiebung** (Meter): Versetzt Punkte nach Osten für bessere Sichtbarkeit und Vermeidung von Überschneidungen (Standard: 5)
 - **Punktgröße**: Radius der Marker auf der Karte (Standard: 10)
 - **Farbe**: Hex-Farbcode für Marker in Freeboard-SK und OpenCPN sowie Linien in OpenCPN (Standard: #FF0000)
+
+#### CARTO API Schlüssel
+Die Hintergrundkarte der Kartenansicht kommt von CARTO. CARTO verlangt seit Herbst 2026 für seine Basemaps einen API key. Ohne Schlüssel liefert CARTO Kacheln mit dem Wasserzeichen **"API key required"**.
+
+1. Schlüssel kostenlos anfordern unter [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey/) (kein CARTO-Konto nötig, der Schlüssel kommt per E-Mail). Für private / nicht-kommerzielle Nutzung ist er bis 5 Mio. Kachelabrufe pro Monat kostenlos.
+2. Schlüssel in der Plugin-Konfiguration im Feld **CARTO API Schlüssel** eintragen und speichern.
+3. Kartenansicht im Browser neu laden (ggf. mit Strg+F5).
+
+Die Quellenangabe "© OpenStreetMap contributors, © CARTO" wird gemäß den CARTO-Nutzungsbedingungen unten rechts auf der Karte angezeigt.
 
 #### OpenCPN Integration
 - **Routen-GPX-Pfad**: Vollständiger Pfad zur GPX-Datei für gesperrte Wasserwege
@@ -123,6 +133,7 @@ Wähle die zu überwachenden Gebiete:
 - Wechsle über die Toggle-Buttons oben (alternativ direkter Aufruf über den Browser mit http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk-vaarweginformatie-blocked/?mode=map)
 - **Wasserwege**: Zeigt/versteckt gesperrte Routen (rote Linien)
 - **Sperrungen**: Zeigt/versteckt gesperrte Objekte (rote Punkte)
+- **Gruppierte Sperrungen**: Nah beieinander liegende Sperrungen werden zu einem Kreis mit Anzahl zusammengefasst. Ein Klick darauf zoomt hinein (maximal bis Zoomstufe 18); liegen die Punkte dann immer noch übereinander, werden sie aufgefächert
 - **Datumsfilter**: Filtere Sperrungen nach Zeitraum
   - Vordefinierte Filter: Heute, Alle
   - Benutzerdefiniert: Wähle Start- und Enddatum
@@ -164,6 +175,14 @@ Wähle die zu überwachenden Gebiete:
 - Prüfe die Internetverbindung zu [vaarweginformatie.nl](https://vaarweginformatie.nl) 
 - Erhöhe ggf. die Zeitspanne (daysSpan)
 
+### Karte zeigt überall "API key required"
+- Ab Version 1.0.14 einen CARTO API Schlüssel in der Plugin-Konfiguration eintragen (siehe [CARTO API Schlüssel](#carto-api-schlüssel))
+- Danach die Kartenansicht im Browser neu laden (Strg+F5)
+
+### Karte wird angezeigt, aber keine Sperrungen
+- Auf Version 1.0.14 oder neuer aktualisieren (ältere Versionen laden die Bibliothek leaflet.markercluster ohne feste Version; ab Version 2.0 dieser Bibliothek werden keine Sperrungen mehr gezeichnet)
+- Danach die Kartenansicht im Browser neu laden (Strg+F5)
+
 ### GPX-Dateien werden nicht erstellt
 - Stelle sicher, dass der angegebene Pfad existiert und beschreibbar ist
 - Verwende absolute Pfade
@@ -188,6 +207,7 @@ formifan2002
 - **NPM**: [https://www.npmjs.com/package/signalk-vaarweginformatie-blocked](https://www.npmjs.com/package/signalk-vaarweginformatie-blocked)
 - **SignalK**: [https://signalk.org](https://signalk.org)
 - **Vaarweginformatie**: [https://vaarweginformatie.nl](https://vaarweginformatie.nl)
+- **CARTO API key**: [https://carto.com/basemaps/apikey/](https://carto.com/basemaps/apikey/)
 
 ## Changelog
 
@@ -226,3 +246,9 @@ formifan2002
   ### Version 1.0.13
   - remoteEntry.js included
   - Authorization requests optimized
+  ### Version 1.0.14
+  - New configuration field "CARTO API key": CARTO now requires an API key for its basemaps; without a key the map shows the watermark "API key required" ([#3](https://github.com/formifan2002/signalk-vaarweginformatie-blocked/issues/3))
+  - Map attribution (© OpenStreetMap contributors, © CARTO) is now shown as required by the CARTO terms
+  - Fixed: closures were no longer drawn on the map because leaflet.markercluster 2.0 (ES module) was loaded; external libraries are now pinned (leaflet.markercluster 1.5.3, flatpickr 4.6.13)
+  - Fixed: clicking a cluster of closures zoomed beyond the available tiles (grey map); maximum zoom is now 18 and overlapping closures are spiderfied
+  - Fixed: saving the configuration via the web interface deleted the DeepL API key

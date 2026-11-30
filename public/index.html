@@ -5,6 +5,8 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title id="pageTitle"></title>
 
+		<!-- Externe Bibliotheken immer mit fester Version einbinden:
+		     leaflet.markercluster ab 2.0 ist ein ES-Modul ohne L.markerClusterGroup -->
 		<!-- Leaflet CSS -->
 		<link
 			rel="stylesheet"
@@ -12,16 +14,16 @@
 		/>
 		<link
 			rel="stylesheet"
-			href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+			href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css"
 		/>
 		<!-- MarkerCluster CSS -->
 		<link
 			rel="stylesheet"
-			href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css"
+			href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
 		/>
 		<link
 			rel="stylesheet"
-			href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css"
+			href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
 		/>
 		<!-- Custom CSS -->
 		<link rel="stylesheet" href="style.css" />
@@ -154,6 +156,11 @@
 							<span class="field-label" id="deeplApiKeyLabel"></span>
 							<input type="text" name="deeplApiKey" />
 							<span class="field-help" id="deeplApiKeyHelp"></span>
+						</div>
+						<div class="field-group">
+							<span class="field-label" id="cartoApiKeyLabel"></span>
+							<input type="text" name="cartoApiKey" />
+							<span class="field-help" id="cartoApiKeyHelp"></span>
 						</div>
 						<div class="field-group">
 							<span class="field-label" id="routesLabel"></span>
@@ -305,9 +312,9 @@
 
 		<!-- External Scripts -->
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
-		<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/de.js"></script>
-		<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/de.js"></script>
+		<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
 		<!-- Component Scripts -->
 		<script type="module" src="date-range-component.mjs?v=2"></script>

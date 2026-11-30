@@ -17,6 +17,9 @@ const translations = {
 		deeplApiKeyLabel: "DeepL API Schlüssel:",
 		deeplApiKeyHelp:
 			"DeepL API Schlüssel für Übersetzung von erweiternden Texten zu Sperrungen (leer=keine Übersetzung)",
+		cartoApiKeyLabel: "CARTO Karten-API-Schlüssel:",
+		cartoApiKeyHelp:
+			"API-Schlüssel für die Hintergrundkarte von CARTO (kostenlos unter carto.com/basemaps/apikey). Leer = Karte mit Wasserzeichen 'API key required'",
 		routesPath: "Dateiname gesperrte Wasserwege:",
 		routesHelp:
 			"Pfad + Dateiname der GPX-Datei mit gesperrten Wasserwegen für OpenCPN (als permanenter Layer). Bei leerem Feld erfolgt keine Dateierzeugung",
@@ -136,6 +139,9 @@ const translations = {
 		deeplApiKeyLabel: "DeepL API Key:",
 		deeplApiKeyHelp:
 			"DeepL API Key for translation of extended texts for closures (empty=no translation)",
+		cartoApiKeyLabel: "CARTO map API key:",
+		cartoApiKeyHelp:
+			"API key for the CARTO background map (free at carto.com/basemaps/apikey). Empty = map with 'API key required' watermark",
 		loadingText: "Lade Daten...",
 		routesPath: "Filename blocked waterways:",
 		routesHelp:

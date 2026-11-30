@@ -124,6 +124,13 @@ module.exports = function (app) {
 					title: "DeepL API Schlüssel (DeepL API Key)",
 					default: "",
 				},
+				cartoApiKey: {
+					type: "string",
+					title: "CARTO Basemap API Schlüssel (CARTO basemap API key)",
+					description:
+						"Schlüssel für die Hintergrundkarte von CARTO (kostenlos unter carto.com/basemaps/apikey). Leer = Karte mit Wasserzeichen 'API key required' (Key for the CARTO background map, free at carto.com/basemaps/apikey. Empty = map with watermark)",
+					default: "",
+				},
 				openCpnGeoJsonPathRoutes: {
 					type: "string",
 					title:

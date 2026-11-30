@@ -33,6 +33,12 @@ const anchorPlus = "+⚓";
 const anchorMinus = "−⚓";
 let deltaHandler = null;
 
+// Höchste Zoomstufe der Karte. Darüber liefern CARTO/OpenSeaMap keine
+// Kacheln mehr (Karte wird grau). Begrenzt auch den Zoom beim Klick
+// auf einen Cluster; liegen die Punkte dann noch übereinander, werden
+// sie aufgefächert (spiderfy).
+const MAX_MAP_ZOOM = 18;
+
 // Verstecke map-info initial, außer im Map-Modus
 document.addEventListener("DOMContentLoaded", () => {
 	const params = new URLSearchParams(window.location.search);
@@ -699,6 +705,16 @@ async function renderAISLayer() {
 	await initSearch();
 }
 
+// CARTO-Basemap-URL. Ist in der Konfiguration ein API-Key hinterlegt,
+// wird er angehängt. Ohne Key liefert CARTO Kacheln mit dem
+// Wasserzeichen "API key required".
+function cartoTileUrl() {
+	const key = String(initialConfig?.cartoApiKey || "").trim();
+	const url =
+		"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+	return key ? `${url}?key=${encodeURIComponent(key)}` : url;
+}
+
 async function initMap() {
 	let popupCount = 0;
 
@@ -716,9 +732,11 @@ async function initMap() {
 	// Promise, das resolved, sobald die Tiles geladen sind
 	const mapReady = new Promise((resolve) => {
 		// WICHTIG: richtiger Container!
+		// attributionControl: CARTO verlangt die Quellenangabe auf der Karte
 		mapInstance = L.map("mapView", {
 			closePopupOnClick: false,
-			attributionControl: false,
+			attributionControl: true,
+			maxZoom: MAX_MAP_ZOOM,
 		}).setView([52.5, 5.0], 8);
 
 		// Fallback: nach 4s auf jeden Fall weitermachen (Android-Chrome
@@ -730,12 +748,12 @@ async function initMap() {
 
 		// Hauptlayer: CARTO statt tile.openstreetmap.org (kein Referer nötig)
 		const baseLayer = L.tileLayer(
-			"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+			cartoTileUrl(),
 			{
 				attribution:
 					'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
 				subdomains: "abcd",
-				maxZoom: 19,
+				maxZoom: MAX_MAP_ZOOM,
 			}
 		);
 
@@ -751,7 +769,7 @@ async function initMap() {
 		L.tileLayer("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png", {
 			attribution:
 				'&copy; <a href="https://www.openseamap.org/">OpenSeaMap</a>',
-			maxZoom: 18,
+			maxZoom: MAX_MAP_ZOOM,
 			opacity: 0.7,
 			crossOrigin: true,
 		}).addTo(mapInstance);
@@ -1020,7 +1038,10 @@ async function renderMapLayers(data) {
 	// CLOSURES
 	//
 	if (data.closures && typeof data.closures === "object") {
-		const closureCluster = L.markerClusterGroup();
+		const closureCluster = L.markerClusterGroup({
+			spiderfyOnMaxZoom: true,
+			showCoverageOnHover: false,
+		});
 
 		Object.values(data.closures).forEach((set) => {
 			const features = set?.values?.features;

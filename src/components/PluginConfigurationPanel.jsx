@@ -78,6 +78,9 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 			deeplApiKeyLabel: "DeepL API Schlüssel:",
 			deeplApiKeyHelp:
 				"DeepL API Schlüssel für Übersetzung von erweiternden Texten zu Sperrungen (leer=keine Übersetzung)",
+			cartoApiKeyLabel: "CARTO Karten-API-Schlüssel:",
+			cartoApiKeyHelp:
+				"API-Schlüssel für die Hintergrundkarte von CARTO (kostenlos unter carto.com/basemaps/apikey). Leer = Karte mit Wasserzeichen 'API key required'",
 
 			routesPath: "Dateiname gesperrte Wasserwege:",
 			routesHelp:
@@ -123,6 +126,9 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 			deeplApiKeyLabel: "DeepL API Key:",
 			deeplApiKeyHelp:
 				"DeepL API Key for translation of extended texts for closures (empty=no translation)",
+			cartoApiKeyLabel: "CARTO map API key:",
+			cartoApiKeyHelp:
+				"API key for the CARTO background map (free at carto.com/basemaps/apikey). Empty = map with 'API key required' watermark",
 			routesPath: "Filename blocked waterways:",
 			routesHelp:
 				"Path + filename of GPX file with blocked waterways for OpenCPN (as permanent layer). No file generation if field is empty",
@@ -380,6 +386,18 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 						style={styles.inputPath}
 					/>
 					<small style={styles.help}>{t.deeplApiKeyHelp}</small>
+				</div>
+				<div style={styles.formGroup}>
+					<label style={styles.label}>{t.cartoApiKeyLabel}</label>
+					<input
+						type='text'
+						value={config.cartoApiKey || ""}
+						onChange={(e) =>
+							handleConfigChange("cartoApiKey", e.target.value.trim())
+						}
+						style={styles.inputPath}
+					/>
+					<small style={styles.help}>{t.cartoApiKeyHelp}</small>
 				</div>
 				<div style={styles.formGroup}>
 					<label style={styles.label}>{t.routesPath}</label>

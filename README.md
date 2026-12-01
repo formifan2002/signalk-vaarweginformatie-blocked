@@ -1,21 +1,33 @@
 # SignalK Vaarweginformatie BLOCKED Plugin
 
-Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, etc.) von [vaarweginformatie.nl](https://vaarweginformatie.nl) abruft und über die SignalK Resource Provider API, als Notes, sowie als GPX-Dateien für OpenCPN bereitstellt.
+Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, etc.) von [vaarweginformatie.nl](https://vaarweginformatie.nl) abruft und über die SignalK Resource Provider API, als Notes, als GPX-Dateien für OpenCPN sowie als Erweiterung mit eigenem Button und Panel direkt in Freeboard-SK bereitstellt.
 
 <img src="https://raw.githubusercontent.com/formifan2002/signalk-vaarweginformatie-blocked/master/public/icon.png" alt="Icon" width="100" >
 
 
 ## Features
 
+### 🧭 Freeboard-SK Erweiterung (neu in 1.1.0)
+- Eigener Button **„Sperrungen“** in der Toolbar von Freeboard-SK (rechte Leiste, ab Freeboard-SK 3.4.0)
+- Zähler auf dem Button: Anzahl der heutigen Sperrungen im eingestellten Umkreis um das eigene Schiff; der Button wird hervorgehoben, wenn eine Sperrung näher als 2 sm liegt
+- Panel mit Liste aller Sperrungen (Objekte und Wasserwege), sortiert nach Entfernung
+  - Filter: **Heute**, **7 Tage**, **Alle** oder **Zeitraum** (von/bis über Kalender)
+  - **Nur im Umkreis von … sm** (1–500 sm, per Pfeiltasten oder Mausrad einstellbar)
+  - Suche nach Name oder Wasserweg
+  - Details je Sperrung: Bericht, Grund, Zeiträume, Einschränkungen (z. B. Durchfahrtshöhe), Hinweise mit niederländischem Original
+  - **Auf Karte zeigen** zentriert die Karte auf die Sperrung, **Bericht öffnen** öffnet den Originalbericht auf vaarweginformatie.nl
+- Tag-/Nachtmodus von Freeboard-SK wird übernommen
+- Der Button lässt sich in der Plugin-Konfiguration abschalten; der Umkreis wird zwischen Freeboard-SK und der Plugin-Konfiguration abgeglichen
+
 ### 🗺️ Interaktive Kartenansicht
 - Visualisierung gesperrter Wasserwege und Objekte auf einer interaktiven Karte
 - Hintergrundkarte von CARTO (Voyager, basiert auf OpenStreetMap) mit OpenSeaMap-Seezeichen (Voraussetzung für die Karte ohne Wasserzeichen: kostenloser API key von CARTO, siehe [CARTO API Schlüssel](#carto-api-schlüssel))
 - Detaillierte Popup-Informationen mit verlinkten Berichten
-- Filterung nach Datum/Zeitraum
+- Filterung nach Datum/Zeitraum (für Objekte und Wasserwege)
 - Suchfunktion für Sperrungen
-- Direkter Zoom auf eigenes Schiff (Voraussetzung: Datenpunkt navigation.position in Signal existiert)
+- Direkter Zoom auf eigenes Schiff (Voraussetzung: Datenpunkt navigation.position in SignalK existiert)
 - Ein-/Ausblenden von Wasserwegen und Sperrungen
-- Anzeige von AIS Zielen (Voraussetzung: plugin [signalk-ais-navionics-converter](https://github.com/formifan2002/signalk-ais-navionics-converter]) ist installiert und aktiviert)
+- Anzeige von AIS Zielen (Voraussetzung: Plugin [signalk-ais-navionics-converter](https://github.com/formifan2002/signalk-ais-navionics-converter) ist installiert und aktiviert)
 - Übersetzung von niederländischem Text in Deutsch/Englisch (Voraussetzung: API key von deepl.com vorhanden)
 - Nur Kartenanzeige (ohne Plugin-Konfiguration) mit http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk-vaarweginformatie-blocked/?mode=map
 
@@ -25,6 +37,7 @@ Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, e
 
 ### 📡 SignalK Integration
 - Bereitstellung als SignalK Resource Sets und Notes (für gesperrte Objekte wie Brücken, Schleusen,..)
+- Bereitstellung als Plotter-Erweiterung (Ressourcentyp `plotterExtensions`) für Freeboard-SK
 - Automatische Aktualisierung in konfigurierbaren Intervallen
 - Kompatibel mit Freeboard-SK und anderen SignalK-Clients
 - RESTful API-Zugriff auf alle Daten
@@ -35,8 +48,8 @@ Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, e
 - Farbcodierung und Symbolik für optimale Sichtbarkeit
 
 ### 🌍 Mehrsprachigkeit
-- Deutsch und Englisch für alle UI-Elemente
-- Übersetzung aller niederländischen Beschreibungen in den Daten aus der API von [vaarweginformatie.nl](https://vaarweginformatie.nl)  in Deutsch oder Englisch (nur mit vorhandenem API key von deepl.com) 
+- Deutsch und Englisch für alle UI-Elemente (auch in der Freeboard-SK Erweiterung)
+- Übersetzung aller niederländischen Beschreibungen in den Daten aus der API von [vaarweginformatie.nl](https://vaarweginformatie.nl) in Deutsch oder Englisch (nur mit vorhandenem API key von deepl.com)
 - Speicherung von Übersetzungen in lokalem Cache (wird automatisch nach 30 Tagen gelöscht)
 - Füge eigene Übersetzungen über die API hinzu (Details Server → OpenApi, dann oben rechts in "Select definition" das Plugin "plugins/signalk-vaarweginformatie-blocked" auswählen)
 
@@ -46,6 +59,7 @@ Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, e
 - Anpassbare Zeitspannen (1-n Tage)
 - Individuelle Farben und Punktgrößen
 - Punktverschiebung zur besseren Kartendarstellung
+- Freeboard-SK Button ein-/ausschaltbar, Umkreis für den Zähler einstellbar
 
 ## Installation
 
@@ -75,7 +89,7 @@ Nach der Installation starte den SignalK Server neu.
 #### Regionsauswahl
 Wähle die zu überwachenden Gebiete:
 - **Alle Gebiete**: Überwacht alle Regionen in den Niederlanden
-- **Einzelne Regionen**: 
+- **Einzelne Regionen**:
   - Algemeen Nederland
   - Noordzee (Nordsee)
   - Eems
@@ -97,11 +111,15 @@ Wähle die zu überwachenden Gebiete:
 #### Parameter
 - **Abfrageintervall** (Stunden): Wie oft neue Daten abgerufen werden (Standard: 24)
 - **Zeitspanne** (Tage): Wie viele Tage in die Zukunft soll geprüft / die Daten von [vaarweginformatie.nl](https://vaarweginformatie.nl) abgerufen werden (Standard: 120)
-- **Deepl API Schlüssel**  API Schlüssel von deepl.com für die Übersetzung von erweiternden Texten zu Sperrungen (leer=keine Übersetzung)
+- **Deepl API Schlüssel**: API Schlüssel von deepl.com für die Übersetzung von erweiternden Texten zu Sperrungen (leer=keine Übersetzung)
 - **CARTO API Schlüssel**: API Schlüssel von CARTO für die Hintergrundkarte in der Kartenansicht (leer = Karte mit Wasserzeichen "API key required"), siehe [CARTO API Schlüssel](#carto-api-schlüssel)
 - **Punktverschiebung** (Meter): Versetzt Punkte nach Osten für bessere Sichtbarkeit und Vermeidung von Überschneidungen (Standard: 5)
 - **Punktgröße**: Radius der Marker auf der Karte (Standard: 10)
 - **Farbe**: Hex-Farbcode für Marker in Freeboard-SK und OpenCPN sowie Linien in OpenCPN (Standard: #FF0000)
+
+#### Freeboard-SK
+- **Button 'Sperrungen' in Freeboard-SK anzeigen**: Blendet die Plotter-Erweiterung (Button, Zähler und Panel) in Freeboard-SK ein oder aus (Standard: aktiviert). Die Änderung wirkt nach einem Neustart des Plugins und dem Neuladen von Freeboard-SK.
+- **Umkreis (Seemeilen)**: Umkreis um das eigene Schiff für den Zähler auf dem Button und den Filter „Nur im Umkreis von“ im Panel (1–500, Standard: 25). Wird der Wert im Panel von Freeboard-SK geändert, übernimmt das Plugin ihn automatisch in seine Konfiguration (Voraussetzung: in Freeboard-SK mit Admin-Rechten angemeldet).
 
 #### CARTO API Schlüssel
 Die Hintergrundkarte der Kartenansicht kommt von CARTO. CARTO verlangt seit Herbst 2026 für seine Basemaps einen API key. Ohne Schlüssel liefert CARTO Kacheln mit dem Wasserzeichen **"API key required"**.
@@ -134,22 +152,36 @@ Die Quellenangabe "© OpenStreetMap contributors, © CARTO" wird gemäß den CAR
 - **Wasserwege**: Zeigt/versteckt gesperrte Routen (rote Linien)
 - **Sperrungen**: Zeigt/versteckt gesperrte Objekte (rote Punkte)
 - **Gruppierte Sperrungen**: Nah beieinander liegende Sperrungen werden zu einem Kreis mit Anzahl zusammengefasst. Ein Klick darauf zoomt hinein (maximal bis Zoomstufe 18); liegen die Punkte dann immer noch übereinander, werden sie aufgefächert
-- **Datumsfilter**: Filtere Sperrungen nach Zeitraum
+- **Datumsfilter**: Filtere Sperrungen und Wasserwege nach Zeitraum
   - Vordefinierte Filter: Heute, Alle
   - Benutzerdefiniert: Wähle Start- und Enddatum
-- **Suche**: Suche nach Namen von Sperrungen, Wasserwegen oder MMSI für AIS Ziele (Voraussetzung: plugin [signalk-ais-navionics-converter](https://github.com/formifan2002/signalk-ais-navionics-converter]) ist installiert und aktiviert) - **Popup-Details**: Klicke auf Marker oder Linien für detaillierte Informationen
+  - Enthält eine Meldung keine einzelnen Sperrzeiten, gilt der Zeitraum der Meldung selbst
+- **Suche**: Suche nach Namen von Sperrungen, Wasserwegen oder MMSI für AIS Ziele (Voraussetzung: Plugin [signalk-ais-navionics-converter](https://github.com/formifan2002/signalk-ais-navionics-converter) ist installiert und aktiviert)
+- **Popup-Details**: Klicke auf Marker oder Linien für detaillierte Informationen
 
 ### Resource Sets abrufen
-- Sperrungen (Objekte) - je nach Spracheinstellung: http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Sperrungen oder http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Closures 
+- Sperrungen (Objekte) - je nach Spracheinstellung: http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Sperrungen oder http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Closures
 - Wasserwege (Routen): http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/routes
+- Plotter-Erweiterung (Manifest für Freeboard-SK): http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/plotterExtensions
 
 ### Freeboard-SK Integration
+
+#### Button und Panel „Sperrungen“ (ab Freeboard-SK 3.4.0)
+1. Plugin aktivieren; die Option **Button 'Sperrungen' in Freeboard-SK anzeigen** ist standardmäßig eingeschaltet
+2. Freeboard-SK öffnen bzw. neu laden – rechts in der Toolbar erscheint der Button **Sperrungen** mit dem Zähler der heutigen Sperrungen im eingestellten Umkreis
+3. Ein Klick auf den Button öffnet das Panel mit der Liste der Sperrungen
+   - Oben die Filter **Heute**, **7 Tage**, **Alle** und **Zeitraum** (Kalender für von/bis)
+   - **Nur im Umkreis von … sm**: zeigt nur Sperrungen im angegebenen Umkreis; der Wert gilt auch für den Zähler auf dem Button und wird in der Plugin-Konfiguration gespeichert
+   - Ein Klick auf einen Eintrag klappt die Details auf; **Auf Karte zeigen** zentriert die Karte, **Bericht öffnen** öffnet den Originalbericht in einem neuen Tab
+4. Hinweis: Der Zähler auf dem Button berücksichtigt immer den Umkreis. Die Liste im Panel zeigt ohne Haken bei „Nur im Umkreis von“ alle Sperrungen – die Zahlen können sich daher unterscheiden
+
+#### Ressourcen, Routen und Notes
 1. Öffne Freeboard-SK
 2. Navigiere in den **Settings** zu **Ressourcen**
-3. Die Sperrungen erscheinen automatisch unter **Custom Resoures** als "Sperrungen" oder "Closures" (je nach Spracheinstellung im Plugin)
+3. Die Sperrungen erscheinen automatisch unter **Custom Resources** als "Sperrungen" oder "Closures" (je nach Spracheinstellung im Plugin)
 4. Sobald 3. aktiviert wurde, erscheint im Menü („Routes, Waypoints, Notes, Regions, …“) ganz unten der zusätzliche Punkt „Sperrungen“. Nach dem Anklicken dieses Menüpunktes lassen sich die Regionen einzeln ein‑ oder ausschalten
 5. Gesperrte Wasserwege erscheinen automatisch unter "Routes" (ohne weitere Konfiguration in SignalK)
-6. Die Sperrungen (nicht gesperrte Wasserwege) stehen auch als "Notes" zur Verfügung und werden automatisch beim Zommen in der Karte angezeigt (Voraussetzung: "Display Notes" ist in den freeboard-sk settins aktiviert)
+6. Die Sperrungen (nicht gesperrte Wasserwege) stehen auch als "Notes" zur Verfügung und werden automatisch beim Zoomen in der Karte angezeigt (Voraussetzung: "Display Notes" ist in den Freeboard-SK Settings aktiviert)
 
 ### OpenCPN Integration
 1. Konfiguriere die GPX-Dateipfade im Plugin
@@ -172,8 +204,21 @@ Die Quellenangabe "© OpenStreetMap contributors, © CARTO" wird gemäß den CAR
 ### Keine Daten werden angezeigt
 - Aktiviere Logging in den Plugin-Einstellungen
 - Überprüfe die Regionsauswahl
-- Prüfe die Internetverbindung zu [vaarweginformatie.nl](https://vaarweginformatie.nl) 
+- Prüfe die Internetverbindung zu [vaarweginformatie.nl](https://vaarweginformatie.nl)
 - Erhöhe ggf. die Zeitspanne (daysSpan)
+
+### Sperrungen ohne Zeiten oder Grund
+- Die Detailberichte werden einzeln von vaarweginformatie.nl abgerufen. Der Server antwortet zeitweise mit Fehlern (HTTP 500/502); ab Version 1.1.0 wird der Abruf bis zu viermal wiederholt
+- Scheitert der Abruf trotzdem, zeigt das Plugin den Zeitraum der Meldung und einen Link auf den Originalbericht; beim nächsten Abruf (Abfrageintervall) oder nach einem Neustart des Plugins werden die Details erneut geladen
+
+### Button „Sperrungen“ erscheint nicht in Freeboard-SK
+- Freeboard-SK in Version 3.4.0 oder neuer verwenden
+- Prüfen, ob in der Plugin-Konfiguration **Button 'Sperrungen' in Freeboard-SK anzeigen** aktiviert ist
+- Plugin neu starten und Freeboard-SK neu laden (Strg+F5)
+- Prüfen, ob das Manifest unter http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/plotterExtensions geliefert wird
+
+### Umkreis aus Freeboard-SK wird nicht gespeichert
+- Das Speichern in der Plugin-Konfiguration erfordert eine Anmeldung in SignalK mit Admin-Rechten; ohne Anmeldung zeigt das Panel einen Hinweis und der Wert gilt nur in Freeboard-SK
 
 ### Karte zeigt überall "API key required"
 - Ab Version 1.0.14 einen CARTO API Schlüssel in der Plugin-Konfiguration eintragen (siehe [CARTO API Schlüssel](#carto-api-schlüssel))
@@ -206,6 +251,7 @@ formifan2002
 - **GitHub**: [https://github.com/formifan2002/signalk-vaarweginformatie-blocked](https://github.com/formifan2002/signalk-vaarweginformatie-blocked)
 - **NPM**: [https://www.npmjs.com/package/signalk-vaarweginformatie-blocked](https://www.npmjs.com/package/signalk-vaarweginformatie-blocked)
 - **SignalK**: [https://signalk.org](https://signalk.org)
+- **Freeboard-SK**: [https://github.com/SignalK/freeboard-sk](https://github.com/SignalK/freeboard-sk)
 - **Vaarweginformatie**: [https://vaarweginformatie.nl](https://vaarweginformatie.nl)
 - **CARTO API key**: [https://carto.com/basemaps/apikey/](https://carto.com/basemaps/apikey/)
 
@@ -220,11 +266,11 @@ formifan2002
  - Changed to "Embedded Plugin Configuration Forms"
 ### Version 1.0.3
  - Minor bugfixes
- ### Version 1.0.4
+### Version 1.0.4
  - Adjustments for mobile map view
- ### Version 1.0.5
- - AIS class A/B differentiation added (prerequiste for AIS feature is the installation and activation of the plugin [signalk-ais-navionics-converter])(https://github.com/formifan2002/signalk-ais-navionics-converter])
-  ### Version 1.0.6
+### Version 1.0.5
+ - AIS class A/B differentiation added (prerequisite for AIS feature is the installation and activation of the plugin [signalk-ais-navionics-converter](https://github.com/formifan2002/signalk-ais-navionics-converter))
+### Version 1.0.6
  - Closures (not routes) are provided as SignalK notes and can be used by freeboard-sk
  - OpenAPI added
  - Function to translate Dutch text into German or English implemented (prerequisite: Deepl API key available)
@@ -232,23 +278,36 @@ formifan2002
  - Feature to show only vessels with SOG>0 added in map view
  - Optimized detailled view for route closures
  - Minimized API calls
- - Bug corrections: 
+ - Bug corrections:
     - more than 1 entries for the same object were not reported correctly
     - minor bugs corrected
-  ### Version 1.0.7
+### Version 1.0.7
   - Minor bug correction for generation of links in descriptions
-  ### Version 1.0.8
+### Version 1.0.8
   - Changed tile server from OpenStreetMap to CARTO
-  ### Version 1.0.9
+### Version 1.0.9
   - Added authorization process (in case user is not logged in to SignalK)
-  ### Version 1.0.10-1.0.12
+### Version 1.0.10-1.0.12
   - Adjustments for latest versions of SignalK
-  ### Version 1.0.13
+### Version 1.0.13
   - remoteEntry.js included
   - Authorization requests optimized
-  ### Version 1.0.14
+### Version 1.0.14
   - New configuration field "CARTO API key": CARTO now requires an API key for its basemaps; without a key the map shows the watermark "API key required" ([#3](https://github.com/formifan2002/signalk-vaarweginformatie-blocked/issues/3))
   - Map attribution (© OpenStreetMap contributors, © CARTO) is now shown as required by the CARTO terms
   - Fixed: closures were no longer drawn on the map because leaflet.markercluster 2.0 (ES module) was loaded; external libraries are now pinned (leaflet.markercluster 1.5.3, flatpickr 4.6.13)
   - Fixed: clicking a cluster of closures zoomed beyond the available tiles (grey map); maximum zoom is now 18 and overlapping closures are spiderfied
   - Fixed: saving the configuration via the web interface deleted the DeepL API key
+### Version 1.1.0
+  - New: Freeboard-SK plotter extension (Freeboard-SK 3.4.0 or later) with a "Closures" toolbar button and panel
+    - Button badge shows today's closures within a configurable radius around the own vessel; highlighted if a closure is closer than 2 NM
+    - Panel lists closures and blocked waterways sorted by distance, with filters Today / 7 days / All / date range (calendar from–to), "only within … NM", search, details, "Show on map" and "Open report"
+  - New configuration options "Show 'Closures' button in Freeboard-SK" (default: on) and "Radius (nautical miles)" (default: 25); a radius changed in Freeboard-SK is saved back to the plugin configuration
+  - New keywords `signalk-category-plotter-extensions` and `signalk-category-chart-plotters`
+  - Detail reports from vaarweginformatie.nl are retried up to four times on server errors (HTTP 429/500/502/503/504) and network errors; previously many closures were shown without times, reason and link
+  - If a detail report still cannot be fetched, the period of the message and a link to the original report are shown
+  - Map view: closures whose message contains no individual blockage periods are now shown and filtered by the period of the message (previously they were never shown)
+  - Map view: the date filter now also applies to blocked waterways
+  - Fixed: detail reports were fetched all at once instead of in batches of five
+  - Fixed: outdated closures remained in the notes cache
+  - Fixed: popup showed "undefined" as reason when no reason was available

@@ -39,6 +39,48 @@ let deltaHandler = null;
 // sie aufgefächert (spiderfy).
 const MAX_MAP_ZOOM = 18;
 
+// Zeiträume der Meldungen eines Objekts oder Wasserwegs. Enthält eine Meldung
+// keine einzelnen Sperrungen, gilt der Zeitraum der Meldung selbst
+// (gleiche Logik wie in der Freeboard-SK-Erweiterung).
+function periodsOfBerichte(berichte) {
+	const periods = [];
+	Object.values(berichte || {}).forEach((bericht) => {
+		if (!bericht || bericht.cancelled) return;
+		const blockages = Array.isArray(bericht.blockages) ? bericht.blockages : [];
+		if (blockages.length > 0) {
+			blockages.forEach((b) =>
+				periods.push({
+					start: b.startDate ?? bericht.startDate ?? null,
+					end: b.endDate ?? null,
+				})
+			);
+		} else {
+			periods.push({
+				start: bericht.startDate ?? null,
+				end: bericht.endDate ?? null,
+			});
+		}
+	});
+	return periods;
+}
+
+// true, wenn mindestens ein Zeitraum in den gewählten Datumsbereich fällt.
+// Ohne Datumsfilter ("Alle Sperrungen") wird alles angezeigt.
+function matchesMapFilter(berichte) {
+	if (
+		!mapFilter ||
+		Object.keys(mapFilter).length === 0 ||
+		(mapFilter.start === null && mapFilter.end === null)
+	) {
+		return true;
+	}
+	const filterStart = mapFilter.start ?? -Infinity;
+	const filterEnd = mapFilter.end ?? Infinity;
+	return periodsOfBerichte(berichte).some(
+		(p) => (p.start ?? -Infinity) <= filterEnd && (p.end ?? Infinity) >= filterStart
+	);
+}
+
 // Verstecke map-info initial, außer im Map-Modus
 document.addEventListener("DOMContentLoaded", () => {
 	const params = new URLSearchParams(window.location.search);
@@ -961,7 +1003,10 @@ async function renderMapLayers(data) {
 		});
 
 		Object.entries(data.waterways).forEach(([key, entry]) => {
-			if (key.startsWith("blocked-route-")) {
+			if (
+				key.startsWith("blocked-route-") &&
+				matchesMapFilter(entry.berichte)
+			) {
 				const feature = entry.feature;
 
 				if (
@@ -1053,34 +1098,7 @@ async function renderMapLayers(data) {
 				const width = Number(styleCfg.width) || initialConfig.pointSize || 6;
 
 				features.forEach((feature) => {
-					const berichte = feature.properties?.berichte || {};
-
-					let allBlockages = [];
-					Object.values(berichte).forEach((bericht) => {
-						if (bericht.blockages && Array.isArray(bericht.blockages)) {
-							allBlockages.push(...bericht.blockages);
-						}
-					});
-
-					const isActiveInMapFilter = allBlockages.some((b) => {
-						if (
-							!mapFilter ||
-							Object.keys(mapFilter).length === 0 ||
-							(mapFilter.start === null && mapFilter.end === null)
-						) {
-							return true;
-						}
-						const start = b.startDate ? b.startDate : null;
-						const end = b.endDate ? b.endDate : null;
-						const filterStart = mapFilter.start ?? -Infinity;
-						const filterEnd = mapFilter.end ?? Infinity;
-						return (
-							(start ?? -Infinity) <= filterEnd &&
-							(end ?? Infinity) >= filterStart
-						);
-					});
-
-					if (isActiveInMapFilter) {
+					if (matchesMapFilter(feature.properties?.berichte)) {
 						L.geoJSON(feature, {
 							pointToLayer: (f, latlng) =>
 								L.circleMarker(latlng, {

@@ -156,6 +156,24 @@ module.exports = function (app) {
 					title: "Farbe der Punkte (Color of points in map - hex value)",
 					default: "#FF0000",
 				},
+				plotterExtensionEnabled: {
+					type: "boolean",
+					title:
+						"Button 'Sperrungen' in Freeboard-SK anzeigen (Show 'Closures' button in Freeboard-SK)",
+					description:
+						"Plotter-Erweiterung mit Liste und Zähler für Chartplotter wie Freeboard-SK ab 3.4 (Plotter extension with list and counter for chart plotters such as Freeboard-SK 3.4+)",
+					default: true,
+				},
+				plotterRadiusNm: {
+					type: "number",
+					title:
+						"Freeboard-SK: Umkreis in Seemeilen (Freeboard-SK: radius in nautical miles)",
+					description:
+						"Umkreis für den Zähler auf dem Button und den Umkreisfilter im Panel; wird bei Änderung in Freeboard-SK übernommen (Radius for the button counter and the panel's nearby filter; updated when changed in Freeboard-SK)",
+					default: 25,
+					minimum: 1,
+					maximum: 500,
+				},
 			},
 		},
 

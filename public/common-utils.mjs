@@ -33,7 +33,7 @@ async function descriptionToHtml(description, berichte, currentLang = "de") {
 		const isLast = i === reports.length - 1;
 		const colonIdx = rep.indexOf(":");
 		if (colonIdx === -1) {
-			html += `<br><strong>${T.bericht}</strong><ul><li>${escapeHtml(
+			html += `<br><strong>${T.report}</strong><ul><li>${escapeHtml(
 				rep
 			)}</li></ul>`;
 			continue;
@@ -62,7 +62,10 @@ async function descriptionToHtml(description, berichte, currentLang = "de") {
 			if (found?.detailUrl) {
 				const url = transformDetailUrl(found.detailUrl);
 				headerHtml = `<strong>${T.report}: </strong><a href="${escapeHtml(encodeURI(url))}" target="_blank">${found.bericht}</a>`;
-				headerHtml += `<strong> ${T.reason}: </strong> ${found.reasonCode}`;
+				// Grund nur anzeigen, wenn der Detailbericht einen liefert
+				if (found.reasonCode) {
+					headerHtml += `<strong> ${T.reason}: </strong> ${found.reasonCode}`;
+				}
 			}
 
 			communicationText = found?.communicationTranslated || found?.communication || "";

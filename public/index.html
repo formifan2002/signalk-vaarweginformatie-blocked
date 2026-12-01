@@ -211,6 +211,33 @@
 						</div>
 					</fieldset>
 
+					<fieldset id="plotterFieldset">
+						<legend id="plotterLegend"></legend>
+						<div class="field-group">
+							<label>
+								<input
+									type="checkbox"
+									name="plotterExtensionEnabled"
+									id="plotterExtensionEnabled"
+								/>
+								<span id="plotterEnabledLabel"></span>
+							</label>
+							<span class="field-help" id="plotterEnabledHelp"></span>
+						</div>
+
+						<div class="field-group">
+							<span class="field-label" id="plotterRadiusLabel"></span>
+							<input
+								type="number"
+								name="plotterRadiusNm"
+								min="1"
+								max="500"
+								step="1"
+							/>
+							<span class="field-help" id="plotterRadiusHelp"></span>
+						</div>
+					</fieldset>
+
 					<div class="button-group">
 						<button type="submit" id="saveBtn"></button>
 						<button type="button" id="restartBtn"></button>

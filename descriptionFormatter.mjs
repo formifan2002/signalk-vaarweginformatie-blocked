@@ -212,7 +212,46 @@ function formatDescription(locationGroup, app, languageIsGerman) {
             })
             .join(", ");
 
-        let result = berichtHeader + blockagesText;
+        // ⭐ Keine einzelnen Sperrungen (z. B. Detailbericht nicht abrufbar):
+        // Zeitraum der Meldung selbst anzeigen.
+        let fallbackText = "";
+        if (
+            berichtGroup.blockages.length === 0 &&
+            !berichtGroup.cancelled &&
+            berichtGroup.startDate
+        ) {
+            const type = berichtGroup.status
+                ? getLimitationCode(
+                      berichtGroup.status,
+                      lat,
+                      lon,
+                      berichtGroup.detailUrl,
+                      app,
+                      languageIsGerman
+                  )
+                : "";
+            const typeText = type ? ` -- ${type}: -- ` : "";
+            const s = berichtGroup.startDate;
+            const e = berichtGroup.endDate;
+            const startStr = `${formatDate(s, true, languageIsGerman)} ${formatDate(
+                s,
+                true,
+                languageIsGerman,
+                true
+            )}`;
+            fallbackText =
+                typeText +
+                (e
+                    ? `${startStr} - ${formatDate(e, true, languageIsGerman)} ${formatDate(
+                          e,
+                          true,
+                          languageIsGerman,
+                          true
+                      )}`
+                    : `${languageIsGerman ? "ab" : "from"} ${startStr}`);
+        }
+
+        let result = berichtHeader + blockagesText + fallbackText;
         if (bIndex < berichtValues.length - 1) {
             result += " #";
         }

@@ -33,6 +33,13 @@ const translations = {
 		sizeHelp: "Größe der Punkte auf der Karte von freeboard-sk",
 		color: "Farbe:",
 		colorHelp: "Farbe der Punkte",
+		plotterLegend: "Freeboard-SK",
+		plotterEnabledLabel: "Button 'Sperrungen' in Freeboard-SK anzeigen",
+		plotterEnabledHelp:
+			"Plotter-Erweiterung mit Liste der Sperrungen und Zähler auf dem Button (Freeboard-SK ab 3.4). Änderung wirkt nach Neustart des Plugins und Neuladen von Freeboard-SK.",
+		plotterRadiusLabel: "Umkreis (Seemeilen):",
+		plotterRadiusHelp:
+			"Umkreis für den Zähler auf dem Button und den Filter 'Nur im Umkreis von' (Standard: 25). Wird in Freeboard-SK geändert, übernimmt das Plugin den neuen Wert.",
 		save: "Speichern",
 		restart: "Neustart Plugin",
 		cancel: "Abbruch",
@@ -155,6 +162,13 @@ const translations = {
 		sizeHelp: "Size of points on the freeboard-sk map",
 		color: "Color:",
 		colorHelp: "Color of the points",
+		plotterLegend: "Freeboard-SK",
+		plotterEnabledLabel: "Show 'Closures' button in Freeboard-SK",
+		plotterEnabledHelp:
+			"Plotter extension with a list of closures and a counter on the button (Freeboard-SK 3.4+). Takes effect after restarting the plugin and reloading Freeboard-SK.",
+		plotterRadiusLabel: "Radius (nautical miles):",
+		plotterRadiusHelp:
+			"Radius for the button counter and the 'Only within' filter (default: 25). When changed in Freeboard-SK, the plugin takes over the new value.",
 		mapInfoTitle: "Map Details",
 		save: "Save",
 		restart: "Restart plugin",

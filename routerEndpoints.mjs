@@ -34,6 +34,39 @@ function registerRouterEndpoints(router, plugin, app) {
 		});
 	});
 
+	// ⭐ Umkreis der Freeboard-SK-Erweiterung speichern (plotterRadiusNm).
+	// Wird vom Panel in Freeboard-SK aufgerufen, wenn der Benutzer den Umkreis
+	// ändert. Ändert nur diesen einen Wert, alle übrigen Einstellungen bleiben;
+	// das Plugin wird dafür nicht neu gestartet.
+	router.post("/plotter-radius", (req, res) => {
+		const radius = Math.round(Number(req.body?.radius));
+		if (!Number.isFinite(radius) || radius < 1 || radius > 500) {
+			return res.status(400).json({ error: "radius must be a number between 1 and 500" });
+		}
+
+		let current = null;
+		try {
+			current = app.readPluginOptions?.()?.configuration ?? null;
+		} catch (err) {
+			current = null;
+		}
+		if (!current || Object.keys(current).length === 0) {
+			current = plugin.lastOptions || {};
+		}
+
+		const newConfig = { ...current, plotterRadiusNm: radius };
+		app.savePluginOptions(newConfig, (err) => {
+			if (err) {
+				return res.status(500).json({ error: err.message });
+			}
+			plugin.lastOptions = newConfig;
+			if (typeof plugin.setPlotterRadius === "function") {
+				plugin.setPlotterRadius(radius);
+			}
+			res.json({ radius });
+		});
+	});
+
 	// ⭐ Restart endpoint - startet Plugin neu
 	router.post("/restart", (req, res) => {
 		res.json({ message: "Plugin restarting..." });

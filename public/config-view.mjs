@@ -52,6 +52,9 @@ const helpBtn = document.getElementById("helpBtn");
 const configUrl = "/plugins/signalk-vaarweginformatie-blocked/config";
 const restartUrl = "/plugins/signalk-vaarweginformatie-blocked/restart";
 
+// Freeboard-SK (Plotter-Erweiterung): Standardwerte
+const PLOTTER_DEFAULT_RADIUS_NM = 25;
+
 function showStatus(message, isError = false) {
 	const status = document.getElementById("status");
 	status.textContent = message;
@@ -98,6 +101,15 @@ function updateUI(lang) {
 	sizeHelp.textContent = t.sizeHelp;
 	colorLabel.textContent = t.color;
 	colorHelp.textContent = t.colorHelp;
+	document.getElementById("plotterLegend").textContent = t.plotterLegend;
+	document.getElementById("plotterEnabledLabel").textContent =
+		t.plotterEnabledLabel;
+	document.getElementById("plotterEnabledHelp").textContent =
+		t.plotterEnabledHelp;
+	document.getElementById("plotterRadiusLabel").textContent =
+		t.plotterRadiusLabel;
+	document.getElementById("plotterRadiusHelp").textContent =
+		t.plotterRadiusHelp;
 	saveBtn.textContent = t.save;
 	restartBtn.textContent = t.restart;
 	cancelBtn.textContent = t.cancel;
@@ -174,7 +186,17 @@ function normalizeConfig(raw) {
 			if (typeof cfg[n] !== "undefined") cfg[n] = Number(cfg[n]);
 		}
 	);
+	// Freeboard-SK: Button standardmäßig aktiv, Umkreis standardmäßig 25 sm
+	cfg.plotterExtensionEnabled = cfg.plotterExtensionEnabled !== false;
+	cfg.plotterRadiusNm = normalizePlotterRadius(cfg.plotterRadiusNm);
 	return cfg;
+}
+
+function normalizePlotterRadius(value) {
+	const n = Math.round(Number(value));
+	return Number.isFinite(n) && n >= 1 && n <= 500
+		? n
+		: PLOTTER_DEFAULT_RADIUS_NM;
 }
 
 function renderAreas(lang, config) {
@@ -317,6 +339,12 @@ function collectConfig() {
 	configuration.pointSize =
 		Number(document.querySelector('[name="pointSize"]').value) || 0;
 	configuration.colorHex = document.querySelector('[name="colorHex"]').value;
+	configuration.plotterExtensionEnabled = document.getElementById(
+		"plotterExtensionEnabled"
+	).checked;
+	configuration.plotterRadiusNm = normalizePlotterRadius(
+		document.querySelector('[name="plotterRadiusNm"]').value
+	);
 
 	areaOrder.forEach((area) => {
 		const checkbox = document.querySelector(`[name="${area}"]`);
@@ -674,6 +702,8 @@ async function loadConfig() {
 		document.getElementById("enabledSwitch").checked = Boolean(normalized.enabled);
 		document.getElementById("loggingSwitch").checked = Boolean(normalized.enableLogging);
 		document.getElementById("debugSwitch").checked = Boolean(normalized.enableDebug);
+		document.getElementById("plotterExtensionEnabled").checked =
+			normalized.plotterExtensionEnabled;
 		updateRestartButton();
 		updateResourceInfo(currentLang);
 
@@ -687,6 +717,7 @@ async function loadConfig() {
 			"movePointMeters",
 			"pointSize",
 			"colorHex",
+			"plotterRadiusNm",
 		].forEach((name) => {
 			const el = document.querySelector(`[name="${name}"]`);
 			if (el && normalized[name] !== undefined) {

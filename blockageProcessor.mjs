@@ -209,11 +209,28 @@ async function createBlockages(
 	});
 }
 
-async function fetchDetailWithFallback(bericht, app, retries = 2) {
+// Link auf den Originalbericht (API-Adresse ohne Seriennummer). Wird verwendet,
+// wenn der Detailabruf trotz Wiederholungen scheitert, damit Karte und
+// Freeboard-SK trotzdem auf den Bericht verlinken können.
+function fallbackDetailUrl(bericht) {
+	if (!bericht?.ntsType || !bericht?.organisation || !bericht?.bericht) {
+		return null;
+	}
+	return `https://vaarweginformatie.nl/frp/api/messages/${bericht.ntsType.toLowerCase()}/${bericht.organisation}-${bericht.bericht}`;
+}
+
+// Serverfehler, bei denen sich ein erneuter Versuch lohnt
+// (vaarweginformatie.nl antwortet unter Last immer wieder mit 500/502).
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+
+async function fetchDetailWithFallback(bericht, app, retries = 4) {
 	// ⭐ retry parameter
 	const base = `https://vaarweginformatie.nl/frp/api/messages/${bericht.ntsType.toLowerCase()}`;
 	const withSerial = `${base}/${bericht.organisation}-${bericht.bericht}-${bericht.serialNumber}`;
 	const withoutSerial = `${base}/${bericht.organisation}-${bericht.bericht}`;
+
+	const wait = (attempt) =>
+		new Promise((resolve) => setTimeout(resolve, 2000 * attempt)); // 2 s, 4 s, 6 s
 
 	const tryFetch = async (url, attempt = 1) => {
 		// ⭐ attempt parameter
@@ -224,7 +241,19 @@ async function fetchDetailWithFallback(bericht, app, retries = 2) {
 				validateStatus: () => true,
 			});
 
+			// ⭐ Serverfehler: nach einer Pause erneut versuchen
+			if (RETRY_STATUS.has(resp.status) && attempt < retries) {
+				app.debug(
+					`HTTP ${resp.status} für ${url} (Versuch ${attempt}), neuer Versuch ...`
+				);
+				await wait(attempt);
+				return tryFetch(url, attempt + 1);
+			}
+
 			if (resp.status >= 400) {
+				if (resp.status !== 404) {
+					app.debug(`HTTP ${resp.status} für ${url} (Versuch ${attempt})`);
+				}
 				return null;
 			}
 			if (typeof resp.data !== "object") {
@@ -239,9 +268,9 @@ async function fetchDetailWithFallback(bericht, app, retries = 2) {
 				url: url,
 			};
 		} catch (err) {
-			// ⭐ Bei Timeout: Retry
-			if (err.code === "ECONNABORTED" && attempt < retries) {
-				await new Promise((resolve) => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
+			// ⭐ Bei Timeout oder Netzwerkfehler: Retry
+			if (attempt < retries) {
+				await wait(attempt);
 				return tryFetch(url, attempt + 1);
 			}
 
@@ -270,4 +299,4 @@ async function fetchDetailWithFallback(bericht, app, retries = 2) {
 	return resp;
 }
 
-export { createBlockages, fetchDetailWithFallback };
+export { createBlockages, fetchDetailWithFallback, fallbackDetailUrl };

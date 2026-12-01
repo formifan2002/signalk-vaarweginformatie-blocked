@@ -36,6 +36,134 @@ const AREA_MAP = {
 	Limburg: 409365,
 };
 
+// ---------------------------------------------------------
+// ⭐ Plotter-Erweiterung (z. B. Freeboard-SK ab 3.4)
+// ---------------------------------------------------------
+// Das Plugin stellt über den Ressourcentyp "plotterExtensions" ein Manifest
+// bereit: einen Toolbar-Button mit Zähler, ein Panel mit der Liste der
+// Sperrungen und eine Hintergrund-Runtime für den Zähler. Die Seiten liegen in
+// public/plotterext/ und werden vom Server als Webapp unter
+// /signalk-vaarweginformatie-blocked/ ausgeliefert (kein Admin-Login nötig).
+// Chartplotter ohne Extension-Unterstützung ignorieren das Manifest.
+//
+// Die folgenden Variablen liegen bewusst auf Modulebene: index.js lädt dieses
+// Modul nur einmal, ruft aber bei jedem Start des Plugins module.default(app)
+// erneut auf. Der Provider darf nur einmal registriert werden.
+const PLOTTER_PLUGIN_ID = "signalk-vaarweginformatie-blocked";
+const PLOTTER_BASE = `/${PLOTTER_PLUGIN_ID}/plotterext`;
+const PLOTTER_DEFAULT_RADIUS_NM = 25;
+let plotterManifest = null; // null = Plugin gestoppt oder Button deaktiviert, nichts anbieten
+let plotterContext = null; // { languageIsGerman, resourceSetName, radiusNm, enabled }
+let plotterProviderRegistered = false;
+
+/** Umkreis (sm) aus der Konfiguration: ganze Zahl 1–500, sonst Standardwert. */
+function normalizePlotterRadius(value) {
+	const n = Math.round(Number(value));
+	return Number.isFinite(n) && n >= 1 && n <= 500 ? n : PLOTTER_DEFAULT_RADIUS_NM;
+}
+
+/** Manifest aus dem aktuellen Kontext neu aufbauen (oder entfernen, wenn deaktiviert). */
+function refreshPlotterManifest() {
+	plotterManifest =
+		plotterContext && plotterContext.enabled ? buildPlotterManifest(plotterContext) : null;
+}
+
+/** Wird vom Endpunkt /plotter-radius aufgerufen, wenn der Umkreis in Freeboard geändert wurde. */
+function updatePlotterRadius(radius) {
+	if (!plotterContext) return;
+	plotterContext.radiusNm = normalizePlotterRadius(radius);
+	refreshPlotterManifest();
+}
+
+function readPackageVersion() {
+	try {
+		const dir = path.dirname(fileURLToPath(import.meta.url));
+		return JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")).version;
+	} catch {
+		return "0.0.0";
+	}
+}
+
+function buildPlotterManifest({ languageIsGerman, resourceSetName, radiusNm }) {
+	const query = new URLSearchParams({
+		type: resourceSetName,
+		lang: languageIsGerman ? "de" : "en",
+		radius: String(radiusNm),
+	}).toString();
+	const title = languageIsGerman ? "Sperrungen" : "Closures";
+	return {
+		name: languageIsGerman ? "Sperrungen (vaarweginformatie.nl)" : "Closures (vaarweginformatie.nl)",
+		description: languageIsGerman
+			? "Gesperrte Wasserwege, Brücken und Schleusen in den Niederlanden: Liste mit Zeitfilter, Suche und Zähler für die Umgebung."
+			: "Blocked waterways, bridges and locks in the Netherlands: list with time filter, search and a nearby counter.",
+		version: readPackageVersion(),
+		apiVersion: "1",
+		requires: ["buttons", "panels.iframe"],
+		optional: [
+			"map",
+			"signalk.stream",
+			"buttons.decorations",
+			"background.iframe",
+			"nightMode",
+			"display",
+		],
+		buttons: [
+			{
+				id: "vwi-closures",
+				title,
+				slot: "mapToolbar",
+				icon: "block",
+				action: { type: "togglePanel", panel: "vwi-closures-panel" },
+			},
+		],
+		panels: [
+			{
+				id: "vwi-closures-panel",
+				title,
+				type: "iframe",
+				url: `${PLOTTER_BASE}/panel.html?${query}`,
+				lifecycle: "keepAlive",
+			},
+		],
+		background: [
+			{
+				id: "vwi-closures-badge",
+				title: languageIsGerman ? "Zähler der Sperrungen in der Umgebung" : "Nearby closures counter",
+				type: "iframe",
+				url: `${PLOTTER_BASE}/indicator.html?${query}`,
+			},
+		],
+	};
+}
+
+function registerPlotterExtension(app) {
+	if (plotterProviderRegistered) return;
+	if (typeof app.registerResourceProvider !== "function") {
+		app.debug?.("Plotter extension: server has no resource provider registry");
+		return;
+	}
+	app.registerResourceProvider({
+		type: "plotterExtensions",
+		methods: {
+			listResources: async () =>
+				plotterManifest ? { [PLOTTER_PLUGIN_ID]: plotterManifest } : {},
+			getResource: async (id) => {
+				if (!plotterManifest || id !== PLOTTER_PLUGIN_ID) {
+					throw new Error(`No such plotterExtensions resource: ${id}`);
+				}
+				return plotterManifest;
+			},
+			setResource: async () => {
+				throw new Error(`${PLOTTER_PLUGIN_ID} is a read-only provider`);
+			},
+			deleteResource: async () => {
+				throw new Error(`${PLOTTER_PLUGIN_ID} is a read-only provider`);
+			},
+		},
+	});
+	plotterProviderRegistered = true;
+}
+
 export default function (app) {
 	let plugin = {
 		id: "signalk-vaarweginformatie-blocked",
@@ -127,6 +255,21 @@ export default function (app) {
 			return;
 		}
 
+		// ⭐ Plotter-Erweiterung anbieten (Fehler hier dürfen das Plugin nicht stoppen).
+		// Abschaltbar über plotterExtensionEnabled; Umkreis über plotterRadiusNm.
+		try {
+			plotterContext = {
+				languageIsGerman,
+				resourceSetName: RESOURCESET_NAME,
+				radiusNm: normalizePlotterRadius(options.plotterRadiusNm),
+				enabled: options.plotterExtensionEnabled !== false,
+			};
+			refreshPlotterManifest();
+			registerPlotterExtension(app);
+		} catch (error) {
+			app.error?.(`Failed to register plotter extension: ${error.message}`);
+		}
+
 		// ⭐ Initiales Fetch und dann regelmäßig
 		runFetch();
 		timer = setInterval(runFetch, pollHours * 60 * 60 * 1000);
@@ -138,6 +281,10 @@ export default function (app) {
 			timer = null;
 		}
 
+		// ⭐ Plotter-Erweiterung nicht mehr anbieten
+		plotterManifest = null;
+		plotterContext = null;
+
 		// ⭐ Provider deregistrieren
 		if (plugin.providers && plugin.providers.length > 0) {
 			plugin.providers = [];
@@ -148,6 +295,11 @@ export default function (app) {
 		state.cachedRoutes = {};
 		pluginRouteIds.clear();
 		pointClosuresCache.clear();
+	};
+
+	// ⭐ Umkreis der Plotter-Erweiterung zur Laufzeit ändern (ohne Neustart)
+	plugin.setPlotterRadius = function (radius) {
+		updatePlotterRadius(radius);
 	};
 
 	plugin.registerWithRouter = function (router) {

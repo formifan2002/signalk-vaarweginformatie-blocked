@@ -100,6 +100,13 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 			sizeHelp: "Größe der Punkte auf der Karte von freeboard-sk",
 			color: "Farbe:",
 			colorHelp: "Farbe der Punkte",
+			plotterLegend: "Freeboard-SK",
+			plotterEnabledLabel: "Button 'Sperrungen' in Freeboard-SK anzeigen",
+			plotterEnabledHelp:
+				"Plotter-Erweiterung mit Liste der Sperrungen und Zähler auf dem Button (Freeboard-SK ab 3.4). Änderung wirkt nach Neustart des Plugins und Neuladen von Freeboard-SK.",
+			plotterRadiusLabel: "Umkreis (Seemeilen):",
+			plotterRadiusHelp:
+				"Umkreis für den Zähler auf dem Button und den Filter 'Nur im Umkreis von' (Standard: 25). Wird in Freeboard-SK geändert, übernimmt das Plugin den neuen Wert.",
 			save: "Speichern",
 			cancel: "Abbruch",
 			unsavedWarning: "Es gibt ungespeicherte Änderungen. Wirklich abbrechen?",
@@ -146,6 +153,13 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 			sizeHelp: "Size of points on the freeboard-sk map",
 			color: "Color:",
 			colorHelp: "Color of the points",
+			plotterLegend: "Freeboard-SK",
+			plotterEnabledLabel: "Show 'Closures' button in Freeboard-SK",
+			plotterEnabledHelp:
+				"Plotter extension with a list of closures and a counter on the button (Freeboard-SK 3.4+). Takes effect after restarting the plugin and reloading Freeboard-SK.",
+			plotterRadiusLabel: "Radius (nautical miles):",
+			plotterRadiusHelp:
+				"Radius for the button counter and the 'Only within' filter (default: 25). When changed in Freeboard-SK, the plugin takes over the new value.",
 			save: "Save",
 			cancel: "Cancel",
 			unsavedWarning: "There are unsaved changes. Really cancel?",
@@ -160,6 +174,12 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 
 	const handleConfigChange = (key, value) => {
 		setConfig((prev) => ({ ...prev, [key]: value }));
+	};
+
+	// Umkreis für Freeboard-SK: ganze Zahl 1–500, sonst 25
+	const normalizePlotterRadius = (value) => {
+		const n = Math.round(Number(value));
+		return Number.isFinite(n) && n >= 1 && n <= 500 ? n : 25;
 	};
 
 	const handleLanguageChange = (lang) => {
@@ -483,6 +503,49 @@ const PluginConfigurationPanel = ({ configuration, save }) => {
 						style={styles.colorInput}
 					/>
 					<small style={styles.help}>{t.colorHelp}</small>
+				</div>
+			</div>
+
+			<div style={styles.section}>
+				<h3 style={styles.sectionTitle}>{t.plotterLegend}</h3>
+
+				<div style={styles.formGroup}>
+					<label style={styles.checkbox}>
+						<input
+							type='checkbox'
+							checked={config.plotterExtensionEnabled !== false}
+							onChange={(e) =>
+								handleConfigChange("plotterExtensionEnabled", e.target.checked)
+							}
+						/>
+						{t.plotterEnabledLabel}
+					</label>
+					<small style={styles.help}>{t.plotterEnabledHelp}</small>
+				</div>
+
+				<div style={styles.formGroup}>
+					<label style={styles.label}>{t.plotterRadiusLabel}</label>
+					<input
+						type='number'
+						min='1'
+						max='500'
+						step='1'
+						value={config.plotterRadiusNm ?? 25}
+						onChange={(e) =>
+							handleConfigChange(
+								"plotterRadiusNm",
+								e.target.value === "" ? "" : Number(e.target.value)
+							)
+						}
+						onBlur={(e) =>
+							handleConfigChange(
+								"plotterRadiusNm",
+								normalizePlotterRadius(e.target.value)
+							)
+						}
+						style={styles.input}
+					/>
+					<small style={styles.help}>{t.plotterRadiusHelp}</small>
 				</div>
 			</div>
 

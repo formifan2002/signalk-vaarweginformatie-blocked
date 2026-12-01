@@ -1,6 +1,6 @@
 import {batchPromises } from "./utils.mjs";
 import {calculateRouteDistance,movePointEast} from "./geoHelpers.mjs"
-import {fetchDetailWithFallback,createBlockages} from "./blockageProcessor.mjs"
+import {fetchDetailWithFallback,createBlockages,fallbackDetailUrl} from "./blockageProcessor.mjs"
 import { formatDescription } from "./descriptionFormatter.mjs";
 import { translateAllBerichte } from "./translation.mjs";
 
@@ -141,8 +141,10 @@ async function toGeoJSON(
     }
 
     // ⭐ Schritt 2: Detail-Daten für Routen abrufen
+    // Es werden Funktionen gesammelt (keine bereits gestarteten Promises),
+    // damit batchPromises wirklich nur 5 Abrufe gleichzeitig startet.
     app.debug(`Processing ${routes.length} routes for detail data`);
-    const routeFetchPromises = [];
+    const routeFetchTasks = [];
 
     for (let i = 0; i < routes.length; i++) {
         const route = routes[i];
@@ -154,10 +156,12 @@ async function toGeoJSON(
         for (const berichtKey in route.berichte) {
             const bericht = route.berichte[berichtKey];
 
-            const fetchPromise = fetchDetailWithFallback(bericht, app)
+            const fetchTask = () => fetchDetailWithFallback(bericht, app)
                 .then(async (resp) => {
                     if (!resp || !resp.data) {
                         app.debug(`Kein Detailbericht für ${berichtKey} verfügbar`);
+                        // Link auf den Originalbericht trotzdem setzen
+                        bericht.detailUrl = fallbackDetailUrl(bericht);
                         return { routeIndex: i, shouldRemove: false }; // ⭐ Return-Wert
                     }
 
@@ -197,15 +201,15 @@ async function toGeoJSON(
                     return { routeIndex: i, shouldRemove: false }; // ⭐ Return-Wert auch bei Error
                 });
 
-            routeFetchPromises.push(fetchPromise);
+            routeFetchTasks.push(fetchTask);
         }
     }
 
     // ⭐ Alle Route-Fetches in Batches ausführen und Ergebnisse speichern
     app.debug(
-        `Fetching ${routeFetchPromises.length} route detail reports in batches of 5...`
+        `Fetching ${routeFetchTasks.length} route detail reports in batches of 5...`
     );
-    const routeResults = await batchPromises(routeFetchPromises, 5, 100); // ⭐ routeResults speichern
+    const routeResults = await batchPromises(routeFetchTasks, 5, 100); // ⭐ routeResults speichern
     app.debug(`All route detail reports fetched`);
 
     // ⭐ Cleanup: Cancelled routes entfernen (von hinten nach vorne!)
@@ -223,9 +227,10 @@ async function toGeoJSON(
     app.debug(`Processing completed for ${routes.length} remaining routes`);
 
     // ⭐ Schritt 3: Detail-Daten für Punkte abrufen
+    // Auch hier Funktionen sammeln, damit höchstens 5 Abrufe gleichzeitig laufen.
     const groupKeys = Object.keys(locationGroups);
     app.debug(`Processing ${groupKeys.length} object closures for detail data`);
-    const fetchPromises = [];
+    const fetchTasks = [];
 
     for (const key of groupKeys) {
         const group = locationGroups[key];
@@ -233,10 +238,12 @@ async function toGeoJSON(
         for (const berichtKey in group.berichte) {
             const bericht = group.berichte[berichtKey];
 
-            const fetchPromise = fetchDetailWithFallback(bericht, app)
+            const fetchTask = () => fetchDetailWithFallback(bericht, app)
                 .then(async (resp) => {
                     if (!resp || !resp.data) {
                         app.debug(`Kein Detailbericht für ${berichtKey} verfügbar`);
+                        // Link auf den Originalbericht trotzdem setzen
+                        bericht.detailUrl = fallbackDetailUrl(bericht);
                         return;
                     }
 
@@ -268,15 +275,15 @@ async function toGeoJSON(
                     );
                 });
 
-            fetchPromises.push(fetchPromise);
+            fetchTasks.push(fetchTask);
         }
     }
 
     // ⭐ Alle Fetches in Batches ausführen
     app.debug(
-        `Fetching ${fetchPromises.length} detail reports in batches of 5...`
+        `Fetching ${fetchTasks.length} detail reports in batches of 5...`
     );
-    await batchPromises(fetchPromises, 5, 100);
+    await batchPromises(fetchTasks, 5, 100);
     app.debug(`All detail reports fetched`);
 
     // ⭐ Cleanup: Cancelled groups entfernen
@@ -309,7 +316,11 @@ async function toGeoJSON(
     }
 
     // ⭐ Schritt 4: Features aus Punkten erstellen
+    // Notes zunächst in einer neuen Map sammeln und erst am Ende austauschen:
+    // So verschwinden nicht mehr gültige Sperrungen aus dem Cache, und während
+    // des Abrufs bleiben die bisherigen Notes weiter abrufbar.
     const features = [];
+    const freshNotes = new Map();
     for (const key in locationGroups) {
         const group = locationGroups[key];
 
@@ -348,13 +359,25 @@ async function toGeoJSON(
 
             // Notes erstellen
             const id = `${plugin.id}-${group.locationName.replace(/\s+/g, "-")}`;
-            pointClosuresCache.set(id, {
+            freshNotes.set(id, {
                 ...group,
                 descriptionFormatted: description,
             });
         } catch (e) {
             app.error(`Failed to create feature for ${key}: ${e.message}`);
         }
+    }
+
+    // ⭐ Notes-Cache vollständig ersetzen (alte, nicht mehr gültige Einträge entfernen)
+    const removedNotes = [...pointClosuresCache.keys()].filter(
+        (id) => !freshNotes.has(id)
+    ).length;
+    pointClosuresCache.clear();
+    for (const [id, note] of freshNotes) {
+        pointClosuresCache.set(id, note);
+    }
+    if (removedNotes > 0) {
+        app.debug(`Removed ${removedNotes} outdated notes from cache`);
     }
 
     app.debug(`Created ${features.length} features and ${routes.length} routes`);

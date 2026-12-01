@@ -1,13 +1,15 @@
 {
   "name": "signalk-vaarweginformatie-blocked",
-  "version": "1.0.14",
-  "description": "SignalK plugin for retrieving information about blocked waterways, locks and bridges in the Netherlands from vaarweginformatie.nl and making it available for e.g. freeboard-sk and OpenCPN.",
+  "version": "1.1.0",
+  "description": "SignalK plugin and Freeboard-SK plotter extension for blocked waterways, locks and bridges in the Netherlands from vaarweginformatie.nl. Adds a closures button and panel to Freeboard-SK and provides the data for e.g. Freeboard-SK and OpenCPN.",
   "main": "index.js",
   "keywords": [
     "signalk-node-server-plugin",
     "signalk-category-utility",
     "signalk-category-chart",
     "signalk-category-navigation",
+    "signalk-category-plotter-extensions",
+    "signalk-category-chart-plotters",
     "signalk-plugin-configurator",
     "signalk-webapp"
   ],

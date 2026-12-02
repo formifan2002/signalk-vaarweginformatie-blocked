@@ -16,6 +16,7 @@ Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, e
   - Suche nach Name oder Wasserweg
   - Details je Sperrung: Bericht, Grund, Zeiträume, Einschränkungen (z. B. Durchfahrtshöhe), Hinweise mit niederländischem Original
   - **Auf Karte zeigen** zentriert die Karte auf die Sperrung, **Bericht öffnen** öffnet den Originalbericht auf vaarweginformatie.nl
+- **Kartenebene „Gesperrte Wasserwege“** (neu in 1.2.0): heute gesperrte Abschnitte rot, später gesperrte orange gestrichelt; ein Klick auf einen Abschnitt öffnet dessen Details im Panel. Die Ebene lässt sich in Freeboard-SK wie andere Ebenen ein-/ausblenden
 - Tag-/Nachtmodus von Freeboard-SK wird übernommen
 - Der Button lässt sich in der Plugin-Konfiguration abschalten; der Umkreis wird zwischen Freeboard-SK und der Plugin-Konfiguration abgeglichen
 
@@ -36,7 +37,9 @@ Ein SignalK-Plugin, das gesperrte Wasserwege und Objekte (Schleusen, Brücken, e
      style="margin-left: 20px;" />
 
 ### 📡 SignalK Integration
-- Bereitstellung als SignalK Resource Sets und Notes (für gesperrte Objekte wie Brücken, Schleusen,..)
+- Bereitstellung als eigenes SignalK Resource Set „Sperrungen“ bzw. „Closures“: gesperrte Objekte als Punkte, gesperrte Wasserwege als Linien
+- Gesperrte Objekte (Brücken, Schleusen,..) zusätzlich als Notes
+- Gesperrte Wasserwege werden **nicht** als Signal K Routen bereitgestellt (ab 1.2.0), damit sie nicht in Routenlisten und Routenauswahlen anderer Apps erscheinen
 - Bereitstellung als Plotter-Erweiterung (Ressourcentyp `plotterExtensions`) für Freeboard-SK
 - Automatische Aktualisierung in konfigurierbaren Intervallen
 - Kompatibel mit Freeboard-SK und anderen SignalK-Clients
@@ -160,8 +163,9 @@ Die Quellenangabe "© OpenStreetMap contributors, © CARTO" wird gemäß den CAR
 - **Popup-Details**: Klicke auf Marker oder Linien für detaillierte Informationen
 
 ### Resource Sets abrufen
-- Sperrungen (Objekte) - je nach Spracheinstellung: http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Sperrungen oder http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Closures
-- Wasserwege (Routen): http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/routes
+- Sperrungen (Objekte als Punkte und Wasserwege als Linien) - je nach Spracheinstellung: http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Sperrungen oder http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/Closures
+  - Jedes Feature hat die Eigenschaft `featureType`: `object` (Brücke, Schleuse, …) oder `waterway` (gesperrter Abschnitt); die Wasserwege haben die ids `blocked-route-<n>`
+- Gesperrte Objekte als Notes: http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/notes
 - Plotter-Erweiterung (Manifest für Freeboard-SK): http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/plotterExtensions
 
 ### Freeboard-SK Integration
@@ -175,13 +179,17 @@ Die Quellenangabe "© OpenStreetMap contributors, © CARTO" wird gemäß den CAR
    - Ein Klick auf einen Eintrag klappt die Details auf; **Auf Karte zeigen** zentriert die Karte, **Bericht öffnen** öffnet den Originalbericht in einem neuen Tab
 4. Hinweis: Der Zähler auf dem Button berücksichtigt immer den Umkreis. Die Liste im Panel zeigt ohne Haken bei „Nur im Umkreis von“ alle Sperrungen – die Zahlen können sich daher unterscheiden
 
-#### Ressourcen, Routen und Notes
-1. Öffne Freeboard-SK
-2. Navigiere in den **Settings** zu **Ressourcen**
-3. Die Sperrungen erscheinen automatisch unter **Custom Resources** als "Sperrungen" oder "Closures" (je nach Spracheinstellung im Plugin)
-4. Sobald 3. aktiviert wurde, erscheint im Menü („Routes, Waypoints, Notes, Regions, …“) ganz unten der zusätzliche Punkt „Sperrungen“. Nach dem Anklicken dieses Menüpunktes lassen sich die Regionen einzeln ein‑ oder ausschalten
-5. Gesperrte Wasserwege erscheinen automatisch unter "Routes" (ohne weitere Konfiguration in SignalK)
-6. Die Sperrungen (nicht gesperrte Wasserwege) stehen auch als "Notes" zur Verfügung und werden automatisch beim Zoomen in der Karte angezeigt (Voraussetzung: "Display Notes" ist in den Freeboard-SK Settings aktiviert)
+#### Kartenebene „Gesperrte Wasserwege“ (ab Freeboard-SK 3.4.0)
+1. Die Ebene erscheint automatisch mit der Erweiterung und ist in der Ebenen-/Kartenliste von Freeboard-SK ein- und ausblendbar
+2. Heute gesperrte Abschnitte werden rot, später gesperrte orange gestrichelt gezeichnet
+3. Ein Klick auf einen Abschnitt öffnet das Panel mit den Details dieser Sperrung (auch per Rechtsklick/langem Druck: **Details der Sperrung**)
+
+#### Gesperrte Objekte als Notes
+- Gesperrte Brücken und Schleusen stehen als Notes zur Verfügung und werden beim Zoomen in der Karte angezeigt (Voraussetzung: "Display Notes" ist in den Freeboard-SK Settings aktiviert)
+
+#### Hinweis zu älteren Freeboard-SK Versionen
+- Freeboard-SK bis 3.4.x zeigt eigene Resource Sets unter **Settings → Ressourcen → Custom Resources** an; dort kann „Sperrungen“ bzw. „Closures“ aktiviert werden. Ab Freeboard-SK 3.5.0 gibt es diese Funktion nicht mehr – dafür gibt es die Kartenebene der Erweiterung
+- Bis Plugin-Version 1.1.0 standen die gesperrten Wasserwege zusätzlich unter **Routes**. Ab 1.2.0 sind sie dort nicht mehr enthalten
 
 ### OpenCPN Integration
 1. Konfiguriere die GPX-Dateipfade im Plugin
@@ -216,6 +224,10 @@ Die Quellenangabe "© OpenStreetMap contributors, © CARTO" wird gemäß den CAR
 - Prüfen, ob in der Plugin-Konfiguration **Button 'Sperrungen' in Freeboard-SK anzeigen** aktiviert ist
 - Plugin neu starten und Freeboard-SK neu laden (Strg+F5)
 - Prüfen, ob das Manifest unter http://<SIGNALK_IP>:<SIGNALK_PORT>/signalk/v2/api/resources/plotterExtensions geliefert wird
+
+### Gesperrte Wasserwege erscheinen nicht mehr unter Routes
+- Gewollt ab Version 1.2.0: Die Wasserwege stehen im Resource Set „Sperrungen“/„Closures“ und in Freeboard-SK als Kartenebene „Gesperrte Wasserwege“
+- Von früheren Versionen bleiben keine Routen zurück: Das Plugin hat die Routen nie gespeichert, sondern nur zur Laufzeit angeboten
 
 ### Umkreis aus Freeboard-SK wird nicht gespeichert
 - Das Speichern in der Plugin-Konfiguration erfordert eine Anmeldung in SignalK mit Admin-Rechten; ohne Anmeldung zeigt das Panel einen Hinweis und der Wert gilt nur in Freeboard-SK
@@ -311,3 +323,10 @@ formifan2002
   - Fixed: detail reports were fetched all at once instead of in batches of five
   - Fixed: outdated closures remained in the notes cache
   - Fixed: popup showed "undefined" as reason when no reason was available
+### Version 1.2.0
+  - Changed: blocked waterways are no longer provided as Signal K routes (`/resources/routes`). They are closures, not planned routes, and appeared in route lists and route pickers of other apps ([#4](https://github.com/formifan2002/signalk-vaarweginformatie-blocked/issues/4))
+  - Blocked waterways are now LineString features in the plugin's own resource set ("Sperrungen"/"Closures") next to the blocked objects; every feature carries `featureType` (`object` or `waterway`)
+  - New: Freeboard-SK map layer "Blocked waterways" (data overlay of the plotter extension): closures of today in red, later closures dashed in orange; clicking a section opens its details in the panel
+  - Map view and Freeboard-SK panel read the waterways from the resource set
+  - README: Freeboard-SK 3.5.0 no longer shows custom resource sets; documentation updated
+  - Fixed: the Freeboard-SK panel and button counter showed "no own position" when the position is sent rarely (e.g. signalk-fixed-position); the position is now also read from the REST API

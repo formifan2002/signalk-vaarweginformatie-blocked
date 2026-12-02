@@ -8,6 +8,19 @@
 const AUTH_STORAGE_KEY = "signalk_auth_token";
 const AUTH_CLIENT_ID_KEY = "signalk_client_id";
 
+// Gesperrte Wasserwege stehen als Linien (featureType "waterway") im eigenen
+// Resource Set des Plugins, nicht mehr unter /resources/routes.
+const WATERWAY_ID_PREFIX = "blocked-route-";
+
+function isWaterwayFeature(feature) {
+	const type = feature?.geometry?.type;
+	return (
+		feature?.properties?.featureType === "waterway" ||
+		type === "LineString" ||
+		type === "MultiLineString"
+	);
+}
+
 class VaarweginformatieApiBridge {
 	constructor() {
 		this.configUrl = "/plugins/signalk-vaarweginformatie-blocked/config";
@@ -315,49 +328,102 @@ class VaarweginformatieApiBridge {
 		}
 	}
 
-	async getClosures(language = "de") {
+	// Komplettes Resource Set des Plugins (Objekte und Wasserwege)
+	async getResourceSets(language = "de") {
 		try {
 			const resourceType = language === "de" ? "Sperrungen" : "Closures";
 			const url = `${this.apiBaseResources}/${resourceType}`;
 			const response = await this._fetch(url);
 			if (await this._isAuthError(response)) {
 				this._handleAuthError();
-				return [];
+				return {};
 			}
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			return await response.json();
 		} catch (err) {
 			console.error("Closures load error:", err);
-			return [];
+			return {};
 		}
 	}
 
-	async getWaterways() {
-		try {
-			const url = `${this.apiBaseResources}/routes`;
-			const response = await this._fetch(url);
-			if (await this._isAuthError(response)) {
-				this._handleAuthError();
-				return [];
-			}
-			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			return await response.json();
-		} catch (err) {
-			console.error("Waterways load error:", err);
-			return [];
+	// Nur die gesperrten Objekte (Punkte), in der Form des Resource Sets
+	static closuresFrom(sets) {
+		const result = {};
+		for (const [id, set] of Object.entries(sets || {})) {
+			const features = set?.values?.features;
+			if (!Array.isArray(features)) continue;
+			result[id] = {
+				...set,
+				values: {
+					...set.values,
+					features: features.filter((f) => !isWaterwayFeature(f)),
+				},
+			};
 		}
+		return result;
+	}
+
+	// Gesperrte Wasserwege in der Form, die die Kartenansicht erwartet:
+	// { "blocked-route-0": { name, description, berichte, feature } }
+	static waterwaysFrom(sets) {
+		const result = {};
+		let index = 0;
+		for (const set of Object.values(sets || {})) {
+			const features = set?.values?.features;
+			if (!Array.isArray(features)) continue;
+			for (const f of features) {
+				if (!isWaterwayFeature(f)) continue;
+				const p = f.properties || {};
+				const id =
+					typeof f.id === "string" && f.id.startsWith(WATERWAY_ID_PREFIX)
+						? f.id
+						: `${WATERWAY_ID_PREFIX}${index}`;
+				index++;
+				result[id] = {
+					name: p.name,
+					description: p.description,
+					distance: p.distance,
+					contents: p.contents,
+					detailUrl: p.detailUrl,
+					startDate: p.startDate,
+					startTimeMs: p.startTimeMs,
+					endDate: p.endDate,
+					endTimeMs: p.endTimeMs,
+					berichte: p.berichte,
+					feature: {
+						type: "Feature",
+						geometry: f.geometry,
+						properties: { fairway: p.fairway },
+					},
+				};
+			}
+		}
+		return result;
+	}
+
+	async getClosures(language = "de") {
+		return VaarweginformatieApiBridge.closuresFrom(
+			await this.getResourceSets(language)
+		);
+	}
+
+	async getWaterways(language = "de") {
+		return VaarweginformatieApiBridge.waterwaysFrom(
+			await this.getResourceSets(language)
+		);
 	}
 
 	async getAllData(language = "de") {
 		try {
-			const [closures, waterways] = await Promise.all([
-				this.getClosures(language),
-				this.getWaterways(),
-			]);
-			return { closures, waterways };
+			// Ein Abruf liefert beides: Objekte (Punkte) und Wasserwege (Linien)
+			const sets = await this.getResourceSets(language);
+			return {
+				closures: VaarweginformatieApiBridge.closuresFrom(sets),
+				waterways: VaarweginformatieApiBridge.waterwaysFrom(sets),
+			};
 		} catch (err) {
 			console.error("Data load error:", err);
-			return { closures: [], waterways: [] };
+			return { closures: {}, waterways: {} };
 		}
 	}
 

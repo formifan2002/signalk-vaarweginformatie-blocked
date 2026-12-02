@@ -155,7 +155,7 @@ function updateResourceInfo(lang) {
 	}
 
 	const objectsUrl = `${baseUrl}/signalk/v2/api/resources/${resourceType}`;
-	const waterwaysUrl = `${baseUrl}/signalk/v2/api/resources/routes`;
+	const waterwaysUrl = `${baseUrl}/signalk/v2/api/resources/plotterExtensions`;
 
 	document.getElementById("resourceTitle").textContent = t.resourceTitle;
 	document.getElementById(

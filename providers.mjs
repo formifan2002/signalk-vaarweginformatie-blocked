@@ -13,6 +13,9 @@ import { isInBbox, positionToBbox } from "./geoHelpers.mjs";
 import { buildApiUrl } from "./apiHelpers.mjs";
 import { generateRoutesGPX, generateWaypointsGPX } from "./gpxGenerator.mjs";
 
+// Kennung der gesperrten Wasserwege im Resource Set (Feature-id und featureType)
+const WATERWAY_ID_PREFIX = "blocked-route-";
+
 // ---------------------------------------------------------
 // 1. doFetch – komplette API-Logik ausgelagert
 // ---------------------------------------------------------
@@ -33,7 +36,6 @@ async function doFetch({
 	pointSize,
 	colorHex,
 	state,
-	pluginRouteIds,
 	plugin,
 	pointClosuresCache,
 }) {
@@ -77,13 +79,41 @@ async function doFetch({
 			`toGeoJSON completed: ${geoData.points.length} points, ${geoData.routes.length} routes, ${pointClosuresCache.size} notes cached`
 		);
 
-		// ⭐ Alte Routen aufräumen
-		for (const routeId of pluginRouteIds) {
-			delete state.cachedRoutes[routeId];
-		}
-		pluginRouteIds.clear();
+		// ⭐ Gesperrte Objekte (Punkte) und gesperrte Wasserwege (Linien) gemeinsam
+		// im eigenen Resource Set bereitstellen. Die Wasserwege werden bewusst NICHT
+		// mehr als Signal-K-Routen angeboten: Routen sind geplante Fahrtwege und
+		// erscheinen sonst in Routenauswahlen anderer Apps.
+		const objectFeatures = geoData.points.map((feature, index) => ({
+			...feature,
+			id: `blocked-object-${index}`,
+			properties: { ...feature.properties, featureType: "object" },
+		}));
 
-		// ⭐ ResourceSet für Punkte erzeugen
+		const waterwayFeatures = geoData.routes.map((route, index) => ({
+			type: "Feature",
+			id: `${WATERWAY_ID_PREFIX}${index}`,
+			geometry: {
+				type: "LineString",
+				coordinates: route.coordinates,
+			},
+			properties: {
+				featureType: "waterway",
+				name: route.name,
+				description: route.description,
+				fairway: route.fairway,
+				distance: route.distance,
+				contents: route.contents,
+				detailUrl: route.detailUrl,
+				startDate: route.startDate,
+				startTimeMs: route.startTimeMs,
+				endDate: route.endDate,
+				endTimeMs: route.endTimeMs,
+				limitationCode: route.status,
+				berichte: route.berichte,
+				source: "vaarweginformatie.nl",
+			},
+		}));
+
 		const resourceDescription = languageIsGerman
 			? "Gesperrte Objekte (Brücken, Schleusen,..) und Wasserstraßen von vaarweginformatie.nl"
 			: "Blocked objects (bridges, sluices,...) and waterways from vaarweginformatie.nl";
@@ -101,41 +131,13 @@ async function doFetch({
 				},
 			},
 			values: {
-				features: geoData.points,
+				type: "FeatureCollection",
+				features: [...objectFeatures, ...waterwayFeatures],
 			},
 		};
 
-		// ⭐ Routen cachen
-		geoData.routes.forEach((route, index) => {
-			const routeId = `blocked-route-${index}`;
-			pluginRouteIds.add(routeId);
-
-			state.cachedRoutes[routeId] = {
-				name: route.name,
-				description: route.description,
-				distance: route.distance,
-				contents: route.contents,
-				detailUrl: route.detailUrl,
-				startDate: route.startDate,
-				startTimeMs: route.startTimeMs,
-				endDate: route.endDate,
-				endTimeMs: route.endTimeMs,
-				berichte: route.berichte,
-				feature: {
-					type: "Feature",
-					geometry: {
-						type: "LineString",
-						coordinates: route.coordinates,
-					},
-					properties: {
-						fairway: route.fairway,
-					},
-				},
-			};
-		});
-
 		app.debug(
-			`ResourceSet updated: ${geoData.points.length} points, ${geoData.routes.length} routes cached`
+			`ResourceSet updated: ${objectFeatures.length} objects, ${waterwayFeatures.length} waterways`
 		);
 
 		// ⭐ SignalK über Änderungen informieren
@@ -209,7 +211,6 @@ async function doFetch({
 
 		return {
 			cachedResourceSet: state.cachedResourceSet,
-			cachedRoutes: state.cachedRoutes,
 		};
 	} catch (err) {
 		if (app && typeof app.error === "function") {
@@ -425,7 +426,7 @@ function registerPointClosuresNotesProvider(
 }
 
 // ---------------------------------------------------------
-// 3. Resource Provider für Sperrungen (Punkte)
+// 3. Resource Provider für Sperrungen (Objekte und Wasserwege)
 // ---------------------------------------------------------
 
 function createSperrungProvider({ RESOURCESET_NAME, RESOURCE_ID, state }) {
@@ -478,56 +479,12 @@ function createSperrungProvider({ RESOURCESET_NAME, RESOURCE_ID, state }) {
 }
 
 // ---------------------------------------------------------
-// 4. Resource Provider für Routes (Linien)
-// ---------------------------------------------------------
-
-function createRouteProvider({ state, pluginRouteIds }) {
-	return {
-		type: "routes",
-		methods: {
-			listResources: () => Promise.resolve(state.cachedRoutes),
-
-			getResource: (id, property) => {
-				return new Promise((resolve, reject) => {
-					if (state.cachedRoutes[id]) {
-						if (property) {
-							resolve(state.cachedRoutes[id][property]);
-						} else {
-							resolve(state.cachedRoutes[id]);
-						}
-					} else {
-						reject(new Error("Route not found"));
-					}
-				});
-			},
-
-			setResource: () =>
-				Promise.reject(
-					new Error("setResource not supported - resources are read-only")
-				),
-
-			deleteResource: (id) => {
-				return new Promise((resolve, reject) => {
-					if (pluginRouteIds.has(id) && state.cachedRoutes[id]) {
-						delete state.cachedRoutes[id];
-						pluginRouteIds.delete(id);
-						resolve();
-					} else {
-						reject(new Error("Route not found or not deletable"));
-					}
-				});
-			},
-		},
-	};
-}
-
-// ---------------------------------------------------------
 // Export
 // ---------------------------------------------------------
 
 export {
 	doFetch,
 	createSperrungProvider,
-	createRouteProvider,
 	registerPointClosuresNotesProvider,
+	WATERWAY_ID_PREFIX,
 };

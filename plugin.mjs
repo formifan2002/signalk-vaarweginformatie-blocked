@@ -5,7 +5,6 @@ import { fileURLToPath } from "url";
 import {
 	doFetch,
 	createSperrungProvider,
-	createRouteProvider,
 	registerPointClosuresNotesProvider,
 } from "./providers.mjs";
 
@@ -52,6 +51,7 @@ const AREA_MAP = {
 const PLOTTER_PLUGIN_ID = "signalk-vaarweginformatie-blocked";
 const PLOTTER_BASE = `/${PLOTTER_PLUGIN_ID}/plotterext`;
 const PLOTTER_DEFAULT_RADIUS_NM = 25;
+const PLOTTER_OVERLAY_ID = "vwi-waterways";
 let plotterManifest = null; // null = Plugin gestoppt oder Button deaktiviert, nichts anbieten
 let plotterContext = null; // { languageIsGerman, resourceSetName, radiusNm, enabled }
 let plotterProviderRegistered = false;
@@ -106,6 +106,9 @@ function buildPlotterManifest({ languageIsGerman, resourceSetName, radiusNm }) {
 			"background.iframe",
 			"nightMode",
 			"display",
+			"overlays.data",
+			"actions",
+			"actions.overlay",
 		],
 		buttons: [
 			{
@@ -131,6 +134,79 @@ function buildPlotterManifest({ languageIsGerman, resourceSetName, radiusNm }) {
 				title: languageIsGerman ? "Zähler der Sperrungen in der Umgebung" : "Nearby closures counter",
 				type: "iframe",
 				url: `${PLOTTER_BASE}/indicator.html?${query}`,
+			},
+		],
+		// Kartenebene mit den gesperrten Wasserwegen. Die Daten setzt die
+		// Hintergrund-Runtime (indicator.js) per overlay.setData.
+		overlays: [
+			{
+				id: PLOTTER_OVERLAY_ID,
+				title: languageIsGerman
+					? "Gesperrte Wasserwege (vaarweginformatie.nl)"
+					: "Blocked waterways (vaarweginformatie.nl)",
+				type: "data",
+				band: "aboveCharts",
+				visible: true,
+				opacity: 1,
+				interactive: true,
+				interactiveLayers: ["waterways-today", "waterways-later"],
+				titleProperty: "name",
+				style: buildPlotterOverlayStyle(),
+			},
+		],
+		// Klick auf einen gesperrten Abschnitt öffnet die Details im Panel
+		actions: [
+			{
+				id: "vwi-closure-details",
+				title: languageIsGerman ? "Details der Sperrung" : "Closure details",
+				icon: "info",
+				default: true,
+				targets: [{ kind: "overlayFeature", overlays: [PLOTTER_OVERLAY_ID] }],
+				action: { type: "openPanel", panel: "vwi-closures-panel" },
+			},
+		],
+	};
+}
+
+/**
+ * MapLibre-Stil (Version 8) der Kartenebene: heute gesperrte Abschnitte rot und
+ * kräftig, später gesperrte orange gestrichelt. Die Quelle "closures" ist zu
+ * Beginn leer und wird von der Hintergrund-Runtime befüllt.
+ */
+function buildPlotterOverlayStyle() {
+	return {
+		version: 8,
+		sources: {
+			closures: {
+				type: "geojson",
+				data: { type: "FeatureCollection", features: [] },
+			},
+		},
+		layers: [
+			{
+				id: "waterways-later",
+				type: "line",
+				source: "closures",
+				filter: ["!=", ["get", "today"], true],
+				layout: { "line-cap": "round", "line-join": "round" },
+				paint: {
+					"line-color": "#e67700",
+					"line-width": 5,
+					"line-opacity": 0.9,
+					"line-dasharray": [2, 1.5],
+				},
+			},
+			{
+				id: "waterways-today",
+				type: "line",
+				source: "closures",
+				filter: ["==", ["get", "today"], true],
+				layout: { "line-cap": "round", "line-join": "round" },
+				paint: {
+					"line-color": "#d63031",
+					"line-width": 5,
+					"line-opacity": 0.85,
+				},
 			},
 		],
 	};
@@ -173,13 +249,11 @@ export default function (app) {
 	};
 	let timer = null;
 	const pointClosuresCache = new Map();
-	const pluginRouteIds = new Set();
 	let RESOURCESET_NAME = "";
 	const RESOURCE_ID = "blocked-waterways-nl";
 
 	const state = {
 		cachedResourceSet: null,
-		cachedRoutes: {},
 	};
 
 	plugin.start = function (options) {
@@ -217,14 +291,12 @@ export default function (app) {
 				pointSize,
 				colorHex,
 				state,
-				pluginRouteIds,
 				plugin,
 				pointClosuresCache,
 			});
 
 			if (result) {
 				state.cachedResourceSet = result.cachedResourceSet;
-				state.cachedRoutes = result.cachedRoutes;
 			}
 		}
 
@@ -234,15 +306,11 @@ export default function (app) {
 			state,
 		});
 
-		const routeProvider = createRouteProvider({
-			state,
-			pluginRouteIds,
-		});
-
 		try {
 			app.registerResourceProvider(sperrungProvider);
-			app.registerResourceProvider(routeProvider);
-			plugin.providers.push(sperrungProvider, routeProvider);
+			// Gesperrte Wasserwege stehen als Linien im eigenen Resource Set und werden
+			// bewusst nicht als Signal-K-Routen angeboten (siehe providers.mjs).
+			plugin.providers.push(sperrungProvider);
 			registerPointClosuresNotesProvider(
 				app,
 				plugin,
@@ -292,8 +360,6 @@ export default function (app) {
 
 		// ⭐ Cache leeren
 		state.cachedResourceSet = null;
-		state.cachedRoutes = {};
-		pluginRouteIds.clear();
 		pointClosuresCache.clear();
 	};
 
